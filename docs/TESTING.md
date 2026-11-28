@@ -98,7 +98,7 @@ The only test the release workflow runs, because that run does not have the priv
 
 ### 8. Release gate
 
-`python tools/release.py X.Y.Z --dry-run` shows what would happen. Without `--dry-run` it runs the data set gate (mode 5's `gate`) and the change log test before it commits and tags. `--skip-data-tests` exists for emergencies only. Never run a release without being asked; see [RELEASING.md](RELEASING.md).
+`python tools/release.py X.Y.Z --dry-run` shows what would happen. Without `--dry-run` it runs the data set gate (mode 5's `gate`) and the change log test before it commits on a `release/X.Y.Z` branch; `--push` opens the pull request, and `--tag` tags master after the merge. `--skip-data-tests` exists for emergencies only. Never run a release without being asked; see [RELEASING.md](RELEASING.md).
 
 ### Where the private tests run
 

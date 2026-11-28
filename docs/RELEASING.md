@@ -5,18 +5,25 @@ How a version gets from this repo to testers' phones, and how feedback and bug r
 ## The short version
 
 1. While you work, add a line for each player-visible change under `## [Unreleased]` in [CHANGELOG.md](../CHANGELOG.md). (Claude does this by itself; see [CLAUDE.md](../CLAUDE.md).)
-2. When you want to release, run:
+2. When you want to release, open the release pull request:
    ```
    python tools/release.py 0.1.2 --dry-run     # check, and show the entries going out
-   python tools/release.py 0.1.2               # rename [Unreleased], bump the version, run the change log test, commit, tag
-   git push origin master v0.1.2               # or add --push to the line above
+   python tools/release.py 0.1.2 --push        # branch release/0.1.2, rename [Unreleased], bump the version, commit, push, open the PR
    ```
-   Before it edits anything it also runs the **data set gate**: the full core tests on every Chummer data set in [chummer-supported.txt](../chummer-supported.txt) (the pinned data, now Chummer stable 5.226.0, and the stable release players are sent to). That takes a few minutes per set, needs `../chummer5a` checked out at the pin, and downloads each stable release once into `~/.cache/hgcommlink-chummer`. Players bring their own Chummer data, so a release is not cut unless the data we tell them to use passes. `--skip-data-tests` exists for emergencies only. The script refuses if the tree is dirty, you are not on master, master is behind origin, the tag exists, `[Unreleased]` is empty, or the version is not higher than the current one. Nothing is pushed unless you ask.
-3. The push of the tag starts [release.yml](../.github/workflows/release.yml): it builds the signed APK and the Play app bundle, creates the GitHub Release with the change log section as its notes, and attaches `hgCOMMLINK-x.y.z.apk`. The bundle (`hgCOMMLINK-x.y.z.aab`, the same app) is kept as an artifact of the workflow run for 30 days, not attached to the release; download it from the run's page and upload it to Play by hand. The repo's Discord webhook (see "The Discord announcement" below) sees the new release and posts it to `#releases`; the workflow itself does not talk to Discord.
+   master takes changes only through pull requests, so the script never commits to master. Before it edits anything it runs the **data set gate**: the full core tests on every Chummer data set in [chummer-supported.txt](../chummer-supported.txt) (the pinned data, now Chummer stable 5.226.0, and the stable release players are sent to). That takes a few minutes per set, needs `../chummer5a` checked out at the pin, and downloads each stable release once into `~/.cache/hgcommlink-chummer`. Players bring their own Chummer data, so a release is not cut unless the data we tell them to use passes. `--skip-data-tests` exists for emergencies only. The script refuses if the tree is dirty, you are not on master, master differs from origin, the tag or the branch exists, `[Unreleased]` is empty, or the version is not higher than the current one. Without `--push` it commits on the branch and prints the push and `gh pr create` commands.
+3. Merge the pull request once its checks are green. It changes only `CHANGELOG.md` and `gradle.properties`, so the change log check passes on its own.
+4. Tag the merged commit:
+   ```
+   python tools/release.py 0.1.2 --tag         # fetches, checks master carries the release commit, tags v0.1.2, pushes the tag
+   ```
+   It refuses if local master differs from origin, if master's `app.versionName` or the change log's newest entry is not 0.1.2, or if the tag exists. A release is therefore two decisions: opening the pull request, and tagging after the merge.
+5. The push of the tag starts [release.yml](../.github/workflows/release.yml): it builds the signed APK and the Play app bundle, creates the GitHub Release with the change log section as its notes, and attaches `hgCOMMLINK-x.y.z.apk`. The bundle (`hgCOMMLINK-x.y.z.aab`, the same app) is kept as an artifact of the workflow run for 30 days, not attached to the release; download it from the run's page and upload it to Play by hand. The repo's Discord webhook (see "The Discord announcement" below) sees the new release and posts it to `#releases`; the workflow itself does not talk to Discord.
 
-Doing it by hand is the same three things: rename `[Unreleased]` to `[x.y.z] - date` (and add a fresh empty one above it), set `app.versionName=x.y.z` in [gradle.properties](../gradle.properties), then commit, tag `vx.y.z` and push both.
+Doing it by hand is the same things: on a branch, rename `[Unreleased]` to `[x.y.z] - date` (and add a fresh empty one above it), set `app.versionName=x.y.z` in [gradle.properties](../gradle.properties), commit, open and merge the pull request, then tag master `vx.y.z` and push the tag.
 
 The workflow refuses to run if the tag, `app.versionName` and the change log disagree, and a unit test fails if the newest change log entry does not match `app.versionName`. So a stale log cannot ship.
+
+The release commit carries no trailer unless `HGCOMMLINK_COMMIT_TRAILER` is set in the environment (for example a `Co-Authored-By` line).
 
 **On pull requests**, [changelog-check.yml](../.github/workflows/changelog-check.yml) fails if app or core code changed without a new `[Unreleased]` entry. Add the `no-changelog` label to a pull request that players will not notice (tests, refactors, CI). It does not run on direct pushes to master.
 
