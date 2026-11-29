@@ -7,6 +7,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ## [Unreleased]
 
 ### Fixed
+- **Commlinks and other gear that comes with parts can be bought.** The MCT-3500 and the other commlinks were missing from the gear list; they now come with their Commlink Functionality, like the ones Chummer makes.
 - **Commlinks take plug-ins again.** + Plug-in on a commlink such as the MCT-3500 said "Nothing fits"; it now offers gear, as Chummer does.
 
 ### Changed
