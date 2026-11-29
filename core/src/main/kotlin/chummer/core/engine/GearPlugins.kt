@@ -9,7 +9,8 @@ import org.w3c.dom.Element
 /**
  * What can be plugged into a piece of gear, as Chummer's gear picker decides it for a parent item. A parent that lists `addoncategory` takes gear of those
  * categories; a parent whose `capacity` has no brackets gives capacity, which plug-ins with a bracketed capacity use up. Each candidate's `required` and
- * `forbidden` parent or gear details must also allow this parent. A parent with neither takes no plug-ins.
+ * `forbidden` parent or gear details must also allow this parent. A parent with neither takes no plug-ins. A parent with capacity 0 and no categories (a
+ * commlink) takes any gear.
  */
 object GearPlugins {
     private fun Element.t(tag: String) = text(tag)?.trim().orEmpty()
@@ -39,8 +40,10 @@ object GearPlugins {
         val rating = parent.t("rating").toIntOrNull() ?: 0
         val given = capacityGiven(entry, rating)
         if (categories.isEmpty() && given == null) return emptyList()
+        // A commlink says `capacity` 0 and lists no categories: Chummer offers it any gear and keeps no count, so zero is not "no room" there.
+        val uncounted = categories.isEmpty() && given == 0.0
         val used = parent.child("children")?.children("gear").orEmpty().sumOf { capacityUsed(it, it.t("rating").toIntOrNull() ?: 0) }
-        val left = given?.let { it - used }
+        val left = if (uncounted) null else given?.let { it - used }
         return data.byId.entries.filter { it.value.file == "gear.xml" && it.value.element.tagName == "gear" }.mapNotNull { (id, e) ->
             val el = e.element
             if (el.child("hide") != null || el.child("gears")?.children()?.isNotEmpty() == true) return@mapNotNull null

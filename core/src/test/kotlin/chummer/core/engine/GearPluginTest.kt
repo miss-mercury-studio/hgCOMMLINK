@@ -61,4 +61,15 @@ class GearPluginTest {
         assertEquals(before, sin.child("children")!!.children("gear").size)
         assertFalse(a.gearPluginOptions(parent).isEmpty())
     }
+
+    @Test
+    fun aCommlinkTakesAnyGear() {
+        val c = viper()
+        val a = CareerAdvancement(c, data, settings)
+        val link = gearNamed(c, "MCT-3500")
+        val options = a.gearPluginOptions(link.text("guid")!!.trim())
+        println("MCT-3500 takes ${options.size} plug-ins")
+        assertTrue(options.size > 50)
+        assertTrue(options.any { it.name == "Sim Module" })
+    }
 }
