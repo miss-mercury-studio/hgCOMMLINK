@@ -55,6 +55,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** What the import is doing now ("Reading the zip", "Copied 50 files"). */
     var gameDataProgress by mutableStateOf<String?>(null); private set
 
+    /** True on first launch until the player has chosen a folder or taken app storage: the screen asks before showing the list. */
+    var showWelcome by mutableStateOf(repo.needsWelcome()); private set
+
+    /** The player took app storage from the welcome (after the warning). */
+    fun skipWelcome() {
+        repo.markWelcomed()
+        showWelcome = false
+    }
+
     /** How many files app storage still holds right after a folder was chosen: the screen offers to move them. Null when there is nothing to ask. */
     var offerMove by mutableStateOf<Int?>(null); private set
 
@@ -107,6 +116,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 message = "Could not read the folder: ${e.message}"
                 entries = emptyList()
             }
+            // A file sent to the app while the welcome was up landed in app storage: show the list, with its warning, instead.
+            if (entries.isNotEmpty()) showWelcome = false
             storageLabel = repo.storage.label
             isSharedFolder = repo.storage !is studio.missmercury.hgcommlink.storage.AppFolderStorage
             loading = false
@@ -133,6 +144,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun chooseFolder(tree: Uri) {
         repo.useFolder(tree)
+        showWelcome = false
         refresh()
         // Characters left in app storage vanish from the list now, which looks like loss: offer to carry them over.
         viewModelScope.launch { offerMove = io { repo.appStorageCount() }.takeIf { it > 0 } }

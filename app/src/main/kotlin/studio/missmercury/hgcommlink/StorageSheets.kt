@@ -1,5 +1,6 @@
 package studio.missmercury.hgcommlink
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import chummer.core.Backup
 import studio.missmercury.hgcommlink.ui.DrainAmber
+import studio.missmercury.hgcommlink.ui.MutedSilver
 import studio.missmercury.hgcommlink.ui.TerminalButton
 import studio.missmercury.hgcommlink.ui.TerminalCard
 import studio.missmercury.hgcommlink.ui.TerminalSheet
@@ -98,6 +100,31 @@ fun RestoreSheet(contents: Backup.Contents, busy: Boolean, onRestore: (includeEa
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TerminalButton(if (busy) "Restoring…" else "Restore", { onRestore(includeEarlier) }, Modifier.weight(1f), filled = true, enabled = !busy)
             TerminalButton("Cancel", { close() }, Modifier.weight(1f), enabled = !busy)
+        }
+    }
+}
+
+/** First launch: ask the player to keep characters in a folder. App storage is a small text link that asks again before it is taken. */
+@Composable
+fun WelcomeScreen(onChooseFolder: () -> Unit, onUseAppStorage: () -> Unit) {
+    var confirm by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Where should your characters live?", style = MaterialTheme.typography.titleLarge)
+        Text("Pick a folder on your phone, an SD card or a cloud drive. Your characters are kept there as ordinary files, so they survive an uninstall and move to a new phone, and any backup or sync app can reach them.")
+        TerminalButton("Choose a folder", onChooseFolder, Modifier.fillMaxWidth(), filled = true)
+        Text(
+            "Use app storage instead",
+            Modifier.clickable { confirm = true }.padding(vertical = 8.dp),
+            style = MaterialTheme.typography.labelSmall, color = MutedSilver,
+        )
+    }
+    if (confirm) {
+        TerminalSheet("Use app storage?", { confirm = false }, accent = DrainAmber) { close ->
+            Text("Characters kept in app storage are deleted if the app is uninstalled, and are not on a new phone. A folder keeps them safe.")
+            Spacer(Modifier.height(12.dp))
+            TerminalButton("Choose a folder", { close(); onChooseFolder() }, Modifier.fillMaxWidth(), filled = true)
+            Spacer(Modifier.height(8.dp))
+            Text("Use app storage anyway", Modifier.clickable { close(); onUseAppStorage() }.padding(vertical = 8.dp), style = MaterialTheme.typography.labelSmall, color = MutedSilver)
         }
     }
 }

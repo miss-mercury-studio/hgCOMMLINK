@@ -43,12 +43,24 @@ class CharacterRepository(private val context: Context) {
         return if (granted) TreeStorage(context, uri) else appFolder()
     }
 
+    /**
+     * Whether a new player should be asked to choose a folder: no choice has been made, no folder is stored, and app storage
+     * holds no characters (someone who already has characters keeps them and gets the app-storage warning instead).
+     */
+    fun needsWelcome(): Boolean =
+        !prefs.getBoolean("welcomed", false) && prefs.getString("tree", null) == null && appFolder().list().isEmpty()
+
+    /** The welcome has been answered; it is never shown again. */
+    fun markWelcomed() {
+        prefs.edit().putBoolean("welcomed", true).apply()
+    }
+
     /** Switch to a folder chosen in the system picker, keeping access across restarts. */
     fun useFolder(tree: Uri) {
         context.contentResolver.takePersistableUriPermission(
             tree, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
         )
-        prefs.edit().putString("tree", tree.toString()).apply()
+        prefs.edit().putString("tree", tree.toString()).putBoolean("welcomed", true).apply()
         summaryCache.clear()
         storage = TreeStorage(context, tree)
     }

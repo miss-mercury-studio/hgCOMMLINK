@@ -312,6 +312,7 @@ private fun App(vm: AppViewModel) {
             if (showCritter) NewCritterDialog(vm) { showCritter = false }
             if (open != null) SheetScreen(open, vm)
             else if (vm.restoring) TerminalLoader(LoadLines.character, Modifier.padding(24.dp), real = LoadLog.data.lines)
+            else if (vm.showWelcome) WelcomeScreen(onChooseFolder = { folderPicker.launch(null) }, onUseAppStorage = vm::skipWelcome)
             else CharacterList(vm, onChooseFolder = { folderPicker.launch(null) })
         }
     }

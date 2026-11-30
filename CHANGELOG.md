@@ -8,6 +8,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ### Added
 - **The app warns when characters are kept in app storage, and moves them for you when you choose a folder.**
+- **New players are asked to choose a folder for their characters when they first open the app.**
 - **Back up all your characters to one zip from the menu, and share or save it anywhere.**
 - **Restore characters from a backup zip, from the menu or by opening the zip with the app.**
 
