@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import chummer.core.Backup
 import chummer.core.CharacterFile
 import chummer.core.data.DataStatus
 import chummer.core.data.GameDataVersion
@@ -53,6 +54,28 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var gameDataVersion by mutableStateOf<GameDataVersion?>(null); private set
     /** What the import is doing now ("Reading the zip", "Copied 50 files"). */
     var gameDataProgress by mutableStateOf<String?>(null); private set
+
+    /** How many files app storage still holds right after a folder was chosen: the screen offers to move them. Null when there is nothing to ask. */
+    var offerMove by mutableStateOf<Int?>(null); private set
+
+    /** The number of characters the player dismissed the app-storage warning at; it comes back when a character is added. */
+    private var warningDismissedAt by mutableStateOf<Int?>(null)
+
+    /** Whether the list shows the "characters kept here are deleted if the app is uninstalled" line. */
+    val showStorageWarning get() = !isSharedFolder && !loading && entries.isNotEmpty() && (warningDismissedAt?.let { entries.size > it } ?: true)
+
+    fun dismissStorageWarning() { warningDismissedAt = entries.size }
+
+    /** A backup zip being built ("Packing 3 of 8"), or null. */
+    var backupProgress by mutableStateOf<String?>(null); private set
+
+    /** A finished backup zip waiting for the player to share it or save it somewhere. */
+    var backupReady by mutableStateOf<java.io.File?>(null); private set
+
+    /** A zip the player opened to restore from, with what is inside; the screen shows it before anything is written. */
+    class RestoreOffer(val uri: Uri, val contents: Backup.Contents)
+    var restoreOffer by mutableStateOf<RestoreOffer?>(null); private set
+    var restoreBusy by mutableStateOf(false); private set
 
     /** One-shot message for a snackbar; the UI clears it after showing. */
     var message by mutableStateOf<String?>(null)
@@ -111,6 +134,97 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun chooseFolder(tree: Uri) {
         repo.useFolder(tree)
         refresh()
+        // Characters left in app storage vanish from the list now, which looks like loss: offer to carry them over.
+        viewModelScope.launch { offerMove = io { repo.appStorageCount() }.takeIf { it > 0 } }
+    }
+
+    /** Copy what app storage holds into the chosen folder, check each copy, then delete the originals. */
+    fun moveToFolder() {
+        offerMove = null
+        viewModelScope.launch {
+            try {
+                val r = io { repo.moveAppStorageToCurrent() }
+                message = buildString {
+                    append("Moved ${r.moved} file${if (r.moved == 1) "" else "s"} into ${repo.storage.label}")
+                    if (r.problems.isNotEmpty()) append(". Left in app storage: ").append(r.problems.joinToString("; "))
+                }
+            } catch (e: Exception) {
+                message = "Could not move: ${e.message}"
+            }
+            refresh(quiet = true)
+        }
+    }
+
+    fun keepInAppStorage() { offerMove = null }
+
+    private fun manifest(): String {
+        val app = getApplication<Application>()
+        val version = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: "?"
+        val data = gameDataVersion?.label ?: "unknown"
+        val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.ROOT).format(java.util.Date())
+        return "hgCOMMLINK backup\napp version: $version\ngame data: $data\nstorage: ${repo.storage.label}\ncreated: $stamp\n"
+    }
+
+    /** Menu, Back up characters: build the zip off the main thread, then offer to share or save it. */
+    fun startBackup() {
+        if (backupProgress != null) return
+        backupProgress = "Packing characters"
+        viewModelScope.launch {
+            try {
+                val zip = io { repo.buildBackup(manifest()) { done, total -> backupProgress = "Packing $done of $total" } }
+                backupReady = zip
+            } catch (e: Exception) {
+                message = "Could not back up: ${e.message}"
+            } finally {
+                backupProgress = null
+            }
+        }
+    }
+
+    fun backupShareIntent() = backupReady?.let { repo.backupShareIntent(it) }
+
+    fun saveBackupTo(target: Uri) {
+        val zip = backupReady ?: return
+        viewModelScope.launch {
+            message = try { io { repo.saveBackupTo(zip, target) }; "Backup saved" } catch (e: Exception) { "Could not save the backup: ${e.message}" }
+        }
+    }
+
+    fun closeBackup() { backupReady = null }
+
+    /** A zip arrived (menu or "open with"): read what is inside and ask before restoring. */
+    fun startRestore(uri: Uri) {
+        viewModelScope.launch {
+            try {
+                restoreOffer = RestoreOffer(uri, io { repo.inspectBackup(uri) })
+            } catch (e: Exception) {
+                message = "Could not read the backup: ${e.message}"
+            }
+        }
+    }
+
+    fun cancelRestore() { restoreOffer = null }
+
+    fun confirmRestore(includeEarlier: Boolean) {
+        val offer = restoreOffer ?: return
+        restoreBusy = true
+        viewModelScope.launch {
+            try {
+                val r = io { repo.restoreBackup(offer.uri, includeEarlier) }
+                message = buildString {
+                    append("Restored ${r.characters} character${if (r.characters == 1) "" else "s"}")
+                    if (r.settings > 0) append(" and ${r.settings} settings file${if (r.settings == 1) "" else "s"}")
+                    if (r.skippedSame > 0) append(". ${r.skippedSame} already here")
+                    if (r.problems.isNotEmpty()) append(". Not restored: ").append(r.problems.joinToString("; "))
+                }
+            } catch (e: Exception) {
+                message = "Could not restore: ${e.message}"
+            } finally {
+                restoreOffer = null
+                restoreBusy = false
+            }
+            refresh(quiet = true)
+        }
     }
 
     fun useAppFolder() {
@@ -123,7 +237,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             var imported = 0
             var last: StoredFile? = null
             val problems = ArrayList<String>()
+            var zip: Uri? = null
             for (uri in uris) {
+                // A backup zip (menu import, "open with", share-to) goes to restore, not into the list as a character.
+                if (io { repo.isZip(uri) }) { zip = zip ?: uri; continue }
                 val name = displayName(uri)
                 try {
                     last = io { repo.import(uri, name) }
@@ -132,11 +249,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                     problems += "${name ?: "file"}: ${e.message}"
                 }
             }
-            message = buildString {
+            val text = buildString {
                 if (imported > 0) append("Imported $imported character${if (imported == 1) "" else "s"}")
                 if (problems.isNotEmpty()) append(if (isEmpty()) "" else ". ").append(problems.joinToString("; "))
             }
+            if (text.isNotEmpty()) message = text
             refresh()
+            zip?.let { startRestore(it) }
             if (thenOpen && last != null) openFile(last)
         }
     }

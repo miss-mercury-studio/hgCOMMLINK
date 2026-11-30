@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
+import chummer.core.Backup
 import chummer.core.CharacterFile
 import chummer.core.CharacterIo
 import studio.missmercury.hgcommlink.storage.AppFolderStorage
@@ -17,6 +18,12 @@ data class CharacterEntry(val file: StoredFile, val summary: CharacterFile.Summa
 
 /** Saving was refused because the character's file is no longer there: it was deleted or moved from outside the app. */
 class FileMissingException : Exception("The file is no longer there")
+
+/** What a move into a chosen folder did: files moved, and files left where they were (with why). */
+data class MoveResult(val moved: Int, val problems: List<String>)
+
+/** What a restore did. */
+data class RestoreResult(val characters: Int, val skippedSame: Int, val settings: Int, val problems: List<String>)
 
 /** Owns the current storage location and the import, export and delete operations. */
 class CharacterRepository(private val context: Context) {
@@ -45,6 +52,44 @@ class CharacterRepository(private val context: Context) {
         summaryCache.clear()
         storage = TreeStorage(context, tree)
     }
+
+    /** How many characters and settings files app storage holds now (what a move into a folder would carry over). */
+    fun appStorageCount(): Int = appFolder().let { it.list().size + it.listSettingsFiles().size }
+
+    /**
+     * Copy everything in app storage into the current storage, check each copy reads back the same, then delete the
+     * app-storage original. A file that fails is left in app storage and reported.
+     */
+    @Synchronized
+    fun moveAppStorageToCurrent(): MoveResult {
+        val from = appFolder()
+        val to = storage
+        if (to is AppFolderStorage) return MoveResult(0, emptyList())
+        var moved = 0
+        val problems = ArrayList<String>()
+        fun move(f: StoredFile, create: (String) -> Pair<String, java.io.OutputStream>) {
+            var newId: String? = null
+            try {
+                val (id, out) = create(f.name)
+                newId = id
+                out.use { o -> from.open(f.id).use { it.copyTo(o) } }
+                check(sameContent({ from.open(f.id) }, { to.open(id) })) { "the copy did not read back the same" }
+                from.delete(f.id)
+                moved++
+            } catch (e: Exception) {
+                newId?.let { runCatching { to.delete(it) } }
+                problems += "${f.name}: ${e.message ?: e.javaClass.simpleName}"
+            }
+        }
+        from.list().forEach { move(it, to::create) }
+        from.listSettingsFiles().forEach { move(it, to::createSettings) }
+        summaryCache.clear()
+        return MoveResult(moved, problems)
+    }
+
+    /** Characters are a few MB at most, so both are read whole to compare. */
+    private fun sameContent(a: () -> java.io.InputStream, b: () -> java.io.InputStream): Boolean =
+        a().use { it.readBytes() }.contentEquals(b().use { it.readBytes() })
 
     fun useAppFolder() {
         prefs.edit().remove("tree").apply()
@@ -153,6 +198,110 @@ class CharacterRepository(private val context: Context) {
         out.use { it.write(bytes) }
         summaryCache.clear()
         return storage.list().first { it.id == id }
+    }
+
+    /** Whether the file starts like a zip, so a backup sent to the app is told apart from a single character. */
+    fun isZip(source: Uri): Boolean = try {
+        context.contentResolver.openInputStream(source)?.use { i ->
+            val head = ByteArray(4)
+            var n = 0
+            while (n < head.size) { val r = i.read(head, n, head.size - n); if (r < 0) break; n += r }
+            Backup.looksLikeZip(head, n)
+        } ?: false
+    } catch (e: Exception) {
+        false
+    }
+
+    private fun backupsDir() = File(context.filesDir, "backups")
+
+    /**
+     * Build the backup zip in the cache folder, streaming each file, and return it. Holds every character and settings file
+     * in the active storage plus the private earlier copies; never the game data or the crash report.
+     */
+    @Synchronized
+    fun buildBackup(manifest: String, onProgress: (Int, Int) -> Unit): File {
+        val sources = ArrayList<Backup.Source>()
+        for (f in storage.list().sortedBy { it.name.lowercase() }) sources += Backup.Source(Backup.Kind.CHARACTER, f.name) { storage.open(f.id) }
+        for (f in storage.listSettingsFiles().sortedBy { it.name.lowercase() }) sources += Backup.Source(Backup.Kind.SETTINGS, f.name) { storage.open(f.id) }
+        for (f in backupsDir().listFiles { x -> x.isFile && x.name.endsWith(".chum5", true) }.orEmpty().sortedBy { it.name.lowercase() })
+            sources += Backup.Source(Backup.Kind.EARLIER, f.name) { f.inputStream().buffered() }
+        val dir = File(context.cacheDir, "share").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmm", java.util.Locale.ROOT).format(java.util.Date())
+        val zip = File(dir, "hgCOMMLINK-backup-$stamp.zip")
+        try {
+            zip.outputStream().buffered().use { Backup.write(it, manifest, sources, onProgress) }
+        } catch (e: Exception) {
+            zip.delete()
+            throw e
+        }
+        return zip
+    }
+
+    /** A share intent for a backup zip built by [buildBackup]. */
+    fun backupShareIntent(zip: File): Intent {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", zip)
+        return Intent(Intent.ACTION_SEND).apply {
+            type = "application/zip"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
+    /** Copy a built backup to a place the player chose with the system file picker. */
+    fun saveBackupTo(zip: File, target: Uri) {
+        val out = context.contentResolver.openOutputStream(target, "wt") ?: error("Cannot write there")
+        out.use { o -> zip.inputStream().use { it.copyTo(o) } }
+    }
+
+    /** List what a backup zip holds, before anything is written. */
+    fun inspectBackup(source: Uri): Backup.Contents {
+        val input = context.contentResolver.openInputStream(source) ?: error("Cannot read the file")
+        val contents = input.use { Backup.inspect(it.buffered()) }
+        check(!contents.isEmpty) { Backup.NOTHING_TO_RESTORE }
+        return contents
+    }
+
+    /**
+     * Restore from a backup zip: parse each character first (a damaged one is reported, not stored), skip a file whose name
+     * and content already match one in storage, rename on a name clash, and put settings files beside them. [includeEarlier]
+     * adds the earlier copies from the backups folder as characters too.
+     */
+    @Synchronized
+    fun restoreBackup(source: Uri, includeEarlier: Boolean): RestoreResult {
+        val input = context.contentResolver.openInputStream(source) ?: error("Cannot read the file")
+        var characters = 0; var same = 0; var settings = 0
+        val problems = ArrayList<String>()
+        val existingChars = storage.list()
+        val existingSettings = storage.listSettingsFiles()
+        fun identical(files: List<StoredFile>, name: String, bytes: ByteArray) =
+            files.filter { it.name.equals(name, true) && it.size == bytes.size.toLong() }
+                .any { runCatching { storage.open(it.id).use { i -> i.readBytes().contentEquals(bytes) } }.getOrDefault(false) }
+        input.use {
+            Backup.read(it.buffered()) { item ->
+                try {
+                    when (item.kind) {
+                        Backup.Kind.CHARACTER, Backup.Kind.EARLIER -> {
+                            if (item.kind == Backup.Kind.EARLIER && !includeEarlier) return@read
+                            val parsed = try { CharacterIo.read(item.bytes.inputStream()) } catch (e: Exception) {
+                                error("not a valid character (${e.message ?: e.javaClass.simpleName})")
+                            }
+                            check(parsed.root.tagName == "character") { "not a Chummer character file" }
+                            if (identical(existingChars, item.name, item.bytes)) same++
+                            else { storage.create(item.name).second.use { o -> o.write(item.bytes) }; characters++ }
+                        }
+                        Backup.Kind.SETTINGS -> {
+                            if (identical(existingSettings, item.name, item.bytes)) same++
+                            else { storage.createSettings(item.name).second.use { o -> o.write(item.bytes) }; settings++ }
+                        }
+                    }
+                } catch (e: Exception) {
+                    problems += "${item.name}: ${e.message ?: e.javaClass.simpleName}"
+                }
+            }
+        }
+        summaryCache.clear()
+        return RestoreResult(characters, same, settings, problems)
     }
 
     fun exists(id: String): Boolean = storage.exists(id)

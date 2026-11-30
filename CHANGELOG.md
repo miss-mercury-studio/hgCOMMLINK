@@ -6,6 +6,11 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Added
+- **The app warns when characters are kept in app storage, and moves them for you when you choose a folder.**
+- **Back up all your characters to one zip from the menu, and share or save it anywhere.**
+- **Restore characters from a backup zip, from the menu or by opening the zip with the app.**
+
 ### Changed
 - **Weapon mount add-ons are no longer offered as vehicle mods.** Blow-Away Panel, Pop-Out, the Expanded Ammunition Bays and the Ammo Bin belong to a weapon mount, which the app cannot build yet, and some are priced from the mount.
 

@@ -25,6 +25,9 @@ interface CharacterStorage {
 
     /** Create a new file (the name is made unique) and return its id and an output stream. */
     fun create(name: String): Pair<String, OutputStream>
+
+    /** Like [create] for a settings `.xml` file: the name keeps its extension and is made unique. */
+    fun createSettings(name: String): Pair<String, OutputStream>
     fun overwrite(id: String): OutputStream
     fun delete(id: String): Boolean
 
@@ -41,6 +44,19 @@ fun safeFileName(name: String): String {
     val base = name.removeSuffix(EXT).replace(UNSAFE_NAME_CHARS, "_").trim().ifEmpty { "character" }
     return base + EXT
 }
+
+/** The name with " (2)", " (3)" ... before the extension until [taken] says it is free. */
+fun uniqueName(name: String, taken: (String) -> Boolean): String {
+    val dot = name.lastIndexOf('.').takeIf { it > 0 } ?: name.length
+    var candidate = name
+    var n = 2
+    while (taken(candidate)) candidate = name.substring(0, dot) + " (" + n++ + ")" + name.substring(dot)
+    return candidate
+}
+
+/** Keeps a settings file name safe and ending in .xml. */
+fun safeSettingsName(name: String): String =
+    name.removeSuffix(".xml").removeSuffix(".XML").replace(UNSAFE_NAME_CHARS, "_").trim().ifEmpty { "settings" } + ".xml"
 
 /** The app's private folder; works with no setup and needs no permissions. */
 class AppFolderStorage(private val dir: File) : CharacterStorage {
@@ -63,6 +79,11 @@ class AppFolderStorage(private val dir: File) : CharacterStorage {
         var f = File(dir, safe)
         var n = 2
         while (f.exists()) f = File(dir, safe.removeSuffix(EXT) + " (" + n++ + ")" + EXT)
+        return f.absolutePath to f.outputStream().buffered()
+    }
+
+    override fun createSettings(name: String): Pair<String, OutputStream> {
+        val f = File(dir, uniqueName(safeSettingsName(name)) { File(dir, it).exists() })
         return f.absolutePath to f.outputStream().buffered()
     }
 
@@ -94,6 +115,14 @@ class TreeStorage(private val context: Context, private val tree: Uri) : Charact
         var n = 2
         while (dir.findFile(candidate) != null) candidate = safe.removeSuffix(EXT) + " (" + n++ + ")" + EXT
         // A generic MIME type keeps providers from appending their own extension to the name.
+        val doc = dir.createFile("application/octet-stream", candidate) ?: error("Cannot create $candidate")
+        val out = context.contentResolver.openOutputStream(doc.uri, "wt") ?: error("Cannot write $candidate")
+        return doc.uri.toString() to out.buffered()
+    }
+
+    override fun createSettings(name: String): Pair<String, OutputStream> {
+        val dir = root ?: error("Folder is no longer available")
+        val candidate = uniqueName(safeSettingsName(name)) { dir.findFile(it) != null }
         val doc = dir.createFile("application/octet-stream", candidate) ?: error("Cannot create $candidate")
         val out = context.contentResolver.openOutputStream(doc.uri, "wt") ?: error("Cannot write $candidate")
         return doc.uri.toString() to out.buffered()
