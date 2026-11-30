@@ -167,6 +167,15 @@ private fun App(vm: AppViewModel) {
         if (uri != null) vm.startRestore(uri)
     }
     var confirmAppStorage by remember { mutableStateOf(false) }
+    var manageStorage by remember { mutableStateOf(false) }
+    if (manageStorage) {
+        ManageStorageSheet(
+            vm.storageLabel, vm.isSharedFolder, vm.backupProgress,
+            onChooseFolder = { folderPicker.launch(null) }, onUseAppStorage = { confirmAppStorage = true }, onBackUp = vm::startBackup,
+            onRestore = { restorePicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/x-zip", "application/octet-stream")) },
+            onDismiss = { manageStorage = false },
+        )
+    }
     vm.offerMove?.let { MoveFilesSheet(it, onMove = vm::moveToFolder, onKeep = vm::keepInAppStorage) }
     if (confirmAppStorage) UseAppStorageSheet(onConfirm = { confirmAppStorage = false; vm.useAppFolder() }, onDismiss = { confirmAppStorage = false })
     vm.backupReady?.let { zip ->
@@ -229,12 +238,7 @@ private fun App(vm: AppViewModel) {
                     actions = {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "More") }
                         TerminalMenu(menu, { menu = false }) {
-                            TerminalMenuItem("Choose a shared folder", onClick = { menu = false; folderPicker.launch(null) })
-                            if (vm.isSharedFolder) {
-                                TerminalMenuItem("Use app storage", onClick = { menu = false; confirmAppStorage = true })
-                            }
-                            TerminalMenuItem(vm.backupProgress ?: "Back up characters", onClick = { menu = false; vm.startBackup() })
-                            TerminalMenuItem("Restore from backup", onClick = { menu = false; restorePicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/x-zip", "application/octet-stream")) })
+                            TerminalMenuItem("Manage storage", onClick = { menu = false; manageStorage = true })
                             TerminalMenuItem(
                                 "Game data", onClick = { menu = false; showData = true },
                                 tag = vm.gameDataVersion?.takeIf { it.isCustom }?.let { it.channel ?: "CUSTOM" },

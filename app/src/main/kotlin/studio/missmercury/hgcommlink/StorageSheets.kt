@@ -128,3 +128,21 @@ fun WelcomeScreen(onChooseFolder: () -> Unit, onUseAppStorage: () -> Unit) {
         }
     }
 }
+
+/** The storage options in one place: where characters are kept, and getting them off the phone and back. */
+@Composable
+fun ManageStorageSheet(
+    location: String, isSharedFolder: Boolean, backupBusy: String?,
+    onChooseFolder: () -> Unit, onUseAppStorage: () -> Unit, onBackUp: () -> Unit, onRestore: () -> Unit, onDismiss: () -> Unit,
+) {
+    TerminalSheet("Manage storage", onDismiss) { close ->
+        Text("Characters are kept in: $location", style = MaterialTheme.typography.labelMedium)
+        Spacer(Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TerminalButton(if (isSharedFolder) "Choose another folder" else "Choose a shared folder", { close(); onChooseFolder() }, Modifier.fillMaxWidth(), filled = !isSharedFolder)
+            if (isSharedFolder) TerminalButton("Use app storage", { close(); onUseAppStorage() }, Modifier.fillMaxWidth())
+            TerminalButton(backupBusy ?: "Back up characters", { close(); onBackUp() }, Modifier.fillMaxWidth(), enabled = backupBusy == null)
+            TerminalButton("Restore from backup", { close(); onRestore() }, Modifier.fillMaxWidth())
+        }
+    }
+}
