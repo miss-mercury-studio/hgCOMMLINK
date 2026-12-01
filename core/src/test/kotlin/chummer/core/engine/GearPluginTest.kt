@@ -61,4 +61,28 @@ class GearPluginTest {
         assertEquals(before, sin.child("children")!!.children("gear").size)
         assertFalse(a.gearPluginOptions(parent).isEmpty())
     }
+
+    @Test
+    fun aCommlinkTakesAnyGear() {
+        val c = viper()
+        val a = CareerAdvancement(c, data, settings)
+        val link = gearNamed(c, "MCT-3500")
+        val options = a.gearPluginOptions(link.text("guid")!!.trim())
+        println("MCT-3500 takes ${options.size} plug-ins")
+        assertTrue(options.size > 50)
+        assertTrue(options.any { it.name == "Sim Module" })
+    }
+
+    @Test
+    fun aCommlinkIsOfferedAndComesWithItsFunctionality() {
+        val c = viper()
+        val mct = GearCatalog.list(data).first { it.name == "MCT-3500" }
+        val editor = GearEditor(c, data, settings)
+        val guid = editor.addGear(mct.id)
+        val added = c.root.child("gears")!!.children("gear").first { it.text("guid")?.trim() == guid }
+        val parts = added.child("children")!!.children("gear")
+        assertEquals(listOf("Commlink Functionality"), parts.map { it.text("name")?.trim() })
+        assertEquals("0", parts.first().text("cost")?.trim())
+        assertEquals(guid, parts.first().text("parentid")?.trim())
+    }
 }
