@@ -35,8 +35,6 @@ object GearCatalog {
     fun list(data: DataPack): List<GearOption> =
         data.byId.entries.filter { it.value.file == "gear.xml" && it.value.element.tagName == "gear" }.mapNotNull { (id, e) ->
             val el = e.element
-            // Entries that are only templates for other gear, or that bring child items or weapons along, wait for later slices.
-            if (el.child("gears") != null && el.child("gears")!!.children().isNotEmpty()) return@mapNotNull null
             fun t(tag: String) = el.child(tag)?.textContent?.trim().orEmpty()
             val min = t("minrating").toIntOrNull() ?: 0
             val max = t("rating").toIntOrNull() ?: 0
@@ -50,7 +48,7 @@ object GearCatalog {
 
 /**
  * Adds gear to a character in the layout Chummer writes (checked field for field against Viper's gear, see GearEditorTest),
- * with the improvements its bonus grants. Gear that brings weapons or child items along is not supported yet.
+ * with the improvements its bonus grants and the child items it comes with. Gear that brings weapons along is not supported yet.
  */
 class GearEditor(private val file: CharacterFile, private val data: GameData, private val settings: CharacterSettings? = null) {
     private val doc get() = file.doc
@@ -137,6 +135,9 @@ class GearEditor(private val file: CharacterFile, private val data: GameData, pr
             for (imp in result.improvements) imps.appendChild(ImprovementWriter.toElement(doc, imp))
         }
         list.appendChild(g)
+        // The parts that come with it (a commlink's Commlink Functionality) are added inside, free.
+        val inside = g.child("children")
+        if (inside != null) for (u in entry.child("gears")?.children("usegear").orEmpty()) addUseGear(u, inside, guid)
         return guid
     }
 
