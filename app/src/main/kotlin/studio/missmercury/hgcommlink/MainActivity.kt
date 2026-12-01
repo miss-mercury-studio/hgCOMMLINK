@@ -159,6 +159,35 @@ private fun App(vm: AppViewModel) {
         if (uri != null) vm.chooseFolder(uri)
     }
 
+    // Backups: the zip is built in the cache, then shared or saved where the player chooses. Restore reads a zip the player picks.
+    val backupSaver = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) vm.saveBackupTo(uri)
+    }
+    val restorePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.startRestore(uri)
+    }
+    var confirmAppStorage by remember { mutableStateOf(false) }
+    var manageStorage by remember { mutableStateOf(false) }
+    if (manageStorage) {
+        ManageStorageSheet(
+            vm.storageLabel, vm.isSharedFolder, vm.backupProgress,
+            onChooseFolder = { folderPicker.launch(null) }, onUseAppStorage = { confirmAppStorage = true }, onBackUp = vm::startBackup,
+            onRestore = { restorePicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/x-zip", "application/octet-stream")) },
+            onDismiss = { manageStorage = false },
+        )
+    }
+    vm.offerMove?.let { MoveFilesSheet(it, onMove = vm::moveToFolder, onKeep = vm::keepInAppStorage) }
+    if (confirmAppStorage) UseAppStorageSheet(onConfirm = { confirmAppStorage = false; vm.useAppFolder() }, onDismiss = { confirmAppStorage = false })
+    vm.backupReady?.let { zip ->
+        BackupReadySheet(
+            zip.name,
+            onShare = { vm.backupShareIntent()?.let { ctx.startActivity(Intent.createChooser(it, "Share ${zip.name}")) } },
+            onSave = { backupSaver.launch(zip.name) },
+            onDismiss = vm::closeBackup,
+        )
+    }
+    vm.restoreOffer?.let { offer -> RestoreSheet(offer.contents, vm.restoreBusy, onRestore = vm::confirmRestore, onDismiss = vm::cancelRestore) }
+
     // Chummer's game data: the app bundles one version; the player can use another from the release zip, or a folder. "Get Chummer" opens the release page in the browser; the app itself uses no network.
     val dataFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) vm.addGameData(uri, zip = false)
@@ -209,10 +238,7 @@ private fun App(vm: AppViewModel) {
                     actions = {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "More") }
                         TerminalMenu(menu, { menu = false }) {
-                            TerminalMenuItem("Choose a shared folder", onClick = { menu = false; folderPicker.launch(null) })
-                            if (vm.isSharedFolder) {
-                                TerminalMenuItem("Use app storage", onClick = { menu = false; vm.useAppFolder() })
-                            }
+                            TerminalMenuItem("Manage storage", onClick = { menu = false; manageStorage = true })
                             TerminalMenuItem(
                                 "Game data", onClick = { menu = false; showData = true },
                                 tag = vm.gameDataVersion?.takeIf { it.isCustom }?.let { it.channel ?: "CUSTOM" },
@@ -290,13 +316,14 @@ private fun App(vm: AppViewModel) {
             if (showCritter) NewCritterDialog(vm) { showCritter = false }
             if (open != null) SheetScreen(open, vm)
             else if (vm.restoring) TerminalLoader(LoadLines.character, Modifier.padding(24.dp), real = LoadLog.data.lines)
-            else CharacterList(vm)
+            else if (vm.showWelcome) WelcomeScreen(onChooseFolder = { folderPicker.launch(null) }, onUseAppStorage = vm::skipWelcome)
+            else CharacterList(vm, onChooseFolder = { folderPicker.launch(null) })
         }
     }
 }
 
 @Composable
-private fun CharacterList(vm: AppViewModel) {
+private fun CharacterList(vm: AppViewModel, onChooseFolder: () -> Unit) {
     when {
         vm.loading && vm.entries.isEmpty() -> TerminalLoader(LoadLines.storage, Modifier.padding(24.dp), real = LoadLog.storage.lines)
         vm.entries.isEmpty() -> Text(
@@ -304,6 +331,7 @@ private fun CharacterList(vm: AppViewModel) {
             Modifier.padding(24.dp),
         )
         else -> LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (vm.showStorageWarning) item(key = "storage-warning") { StorageWarning(onChooseFolder, vm::dismissStorageWarning) }
             items(vm.entries, key = { it.file.id }) { entry ->
                 val s = entry.summary
                 TerminalCard(

@@ -6,12 +6,18 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
-### Fixed
-- **Commlinks and other gear that comes with parts can be bought.** The MCT-3500 and the other commlinks were missing from the gear list; they now come with their Commlink Functionality, like the ones Chummer makes.
-- **Commlinks take plug-ins again.** + Plug-in on a commlink such as the MCT-3500 said "Nothing fits"; it now offers gear, as Chummer does.
+### Added
+- **The app warns when characters are kept in app storage, and moves them for you when you choose a folder.**
+- **New players are asked to choose a folder for their characters when they first open the app.**
+- **Back up all your characters to one zip from Manage storage in the menu, and share or save it anywhere.**
+- **Restore characters from a backup zip, from Manage storage in the menu or by opening the zip with the app.**
 
 ### Changed
 - **Weapon mount add-ons are no longer offered as vehicle mods.** Blow-Away Panel, Pop-Out, the Expanded Ammunition Bays and the Ammo Bin belong to a weapon mount, which the app cannot build yet, and some are priced from the mount.
+
+### Fixed
+- **Commlinks and other gear that comes with parts can be bought.** The MCT-3500 and the other commlinks were missing from the gear list; they now come with their Commlink Functionality, like the ones Chummer makes.
+- **Commlinks take plug-ins again.** + Plug-in on a commlink such as the MCT-3500 said "Nothing fits"; it now offers gear, as Chummer does.
 
 ## [0.3.0] - 2026-11-27
 
