@@ -2,7 +2,7 @@
 
 All notable changes to hgCOMMLINK. The newest release is first. The app shows this file under **What's new**, so keep entries to one short line, written for players, not developers.
 
-Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, then one `-` line per change. Put work in progress under `## [Unreleased]`; it is not shown in the app until it is given a version.
+Format: `## [version] - date`, then `### Added`, `### Changed` or `### Changed` or `### Fixed`, then one `-` line per change. Put work in progress under `## [Unreleased]`; it is not shown in the app until it is given a version.
 
 ## [Unreleased]
 
@@ -18,6 +18,8 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ### Changed
 - **Weapon mount add-ons are no longer offered as vehicle mods.** Blow-Away Panel, Pop-Out, the Expanded Ammunition Bays and the Ammo Bin belong to a weapon mount, which the app cannot build yet, and some are priced from the mount.
+
+
 
 ## [0.3.0] - 2026-11-27
 
