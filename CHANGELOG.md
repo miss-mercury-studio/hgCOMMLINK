@@ -7,6 +7,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ## [Unreleased]
 
 ### Added
+- **Characters with a portrait show it in the character list.**
 - **The Gear tab lists your drugs under their own heading.**
 - **The Life tab shows your character's notes.**
 - **Characters kept in app storage are included in your phone's backup, so they come back on a new phone.** If the app can no longer use the folder you chose, such as after a restore, it asks you to choose it again.

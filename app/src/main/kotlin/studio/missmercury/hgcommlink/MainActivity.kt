@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -343,11 +345,21 @@ private fun CharacterList(vm: AppViewModel, onChooseFolder: () -> Unit) {
                     if (s == null) {
                         Text("Could not read: ${entry.error}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     } else {
-                        if (s.alias.isNotBlank()) Text("\"${s.alias}\"", style = MaterialTheme.typography.bodyLarge)
-                        Text(listOf(s.metatype, s.buildMethod).filter { it.isNotBlank() }.joinToString("  ·  "), style = MaterialTheme.typography.labelMedium)
-                        // A character in creation stores no karma (the amount left is calculated), so only careers show it here.
-                        val money = listOfNotNull(s.karma.takeIf { s.isCareer && it.isNotBlank() }?.let { "KARMA" to it }, s.nuyen.takeIf { s.isCareer && it.isNotBlank() }?.let { "NUYEN" to "¥${it.toDoubleOrNull()?.let(::formatNuyen) ?: it}" })
-                        if (money.isNotEmpty()) TelemetryStrip(money)
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            entry.thumbnail?.let {
+                                androidx.compose.foundation.Image(
+                                    it, contentDescription = "Portrait of ${s.name.ifBlank { entry.file.name }}", contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                                    modifier = Modifier.size(64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(4.dp)),
+                                )
+                            }
+                            Column(Modifier.weight(1f)) {
+                                if (s.alias.isNotBlank()) Text("\"${s.alias}\"", style = MaterialTheme.typography.bodyLarge)
+                                Text(listOf(s.metatype, s.buildMethod).filter { it.isNotBlank() }.joinToString("  ·  "), style = MaterialTheme.typography.labelMedium)
+                                // A character in creation stores no karma (the amount left is calculated), so only careers show it here.
+                                val money = listOfNotNull(s.karma.takeIf { s.isCareer && it.isNotBlank() }?.let { "KARMA" to it }, s.nuyen.takeIf { s.isCareer && it.isNotBlank() }?.let { "NUYEN" to "¥${it.toDoubleOrNull()?.let(::formatNuyen) ?: it}" })
+                                if (money.isNotEmpty()) TelemetryStrip(money)
+                            }
+                        }
                     }
                 }
             }

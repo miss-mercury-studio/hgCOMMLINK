@@ -3,6 +3,9 @@ package studio.missmercury.hgcommlink
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.FileProvider
 import chummer.core.Backup
 import chummer.core.CharacterFile
@@ -13,8 +16,11 @@ import studio.missmercury.hgcommlink.storage.StoredFile
 import studio.missmercury.hgcommlink.storage.TreeStorage
 import java.io.File
 
-/** A stored file plus the summary read from it (or the reason it could not be read). */
-data class CharacterEntry(val file: StoredFile, val summary: CharacterFile.Summary?, val error: String?)
+/** The shorter side, in pixels, a list portrait is kept at or above while it is shrunk (the list draws it at 64 dp). */
+private const val THUMBNAIL_PX = 96
+
+/** A stored file plus the summary read from it (or the reason it could not be read), and a small copy of the portrait if it has one. */
+data class CharacterEntry(val file: StoredFile, val summary: CharacterFile.Summary?, val error: String?, val thumbnail: ImageBitmap? = null)
 
 /** Saving was refused because the character's file is no longer there: it was deleted or moved from outside the app. */
 class FileMissingException : Exception("The file is no longer there")
@@ -139,10 +145,21 @@ class CharacterRepository(private val context: Context) {
     }
 
     private fun read(f: StoredFile): CharacterEntry = try {
-        CharacterEntry(f, storage.open(f.id).use { CharacterIo.read(it).summary() }, null)
+        val character = storage.open(f.id).use { CharacterIo.read(it) }
+        CharacterEntry(f, character.summary(), null, character.mainMugshot()?.let(::thumbnail))
     } catch (e: Exception) {
         CharacterEntry(f, null, e.message ?: e.javaClass.simpleName)
     }
+
+    /** A portrait shrunk for the list. A bad or unsupported image gives no thumbnail rather than an error. */
+    private fun thumbnail(bytes: ByteArray): ImageBitmap? = runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        // Decode at a size near twice what the list draws, never the full picture (a portrait can be a few megabytes).
+        var sample = 1
+        while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= THUMBNAIL_PX) sample *= 2
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+    }.getOrNull()
 
     /**
      * Copy the `.xml` files kept beside the characters into the app's folders (replacing what was there).
