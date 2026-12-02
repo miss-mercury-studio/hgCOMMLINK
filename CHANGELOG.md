@@ -7,6 +7,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ## [Unreleased]
 
 ### Added
+- **The Stats tab has a Portrait section, closed until you open it, that shows your character's portrait.**
 - **Characters with a portrait show it in the character list.**
 - **The Gear tab lists your drugs under their own heading.**
 - **The Life tab shows your character's notes, and you can write or change them there.**

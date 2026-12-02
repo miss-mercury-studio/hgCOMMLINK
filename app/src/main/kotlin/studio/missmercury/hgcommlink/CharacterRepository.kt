@@ -3,9 +3,7 @@ package studio.missmercury.hgcommlink
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.content.FileProvider
 import chummer.core.Backup
 import chummer.core.CharacterFile
@@ -146,20 +144,10 @@ class CharacterRepository(private val context: Context) {
 
     private fun read(f: StoredFile): CharacterEntry = try {
         val character = storage.open(f.id).use { CharacterIo.read(it) }
-        CharacterEntry(f, character.summary(), null, character.mainMugshot()?.let(::thumbnail))
+        CharacterEntry(f, character.summary(), null, character.mainMugshot()?.let { decodePortrait(it, THUMBNAIL_PX) })
     } catch (e: Exception) {
         CharacterEntry(f, null, e.message ?: e.javaClass.simpleName)
     }
-
-    /** A portrait shrunk for the list. A bad or unsupported image gives no thumbnail rather than an error. */
-    private fun thumbnail(bytes: ByteArray): ImageBitmap? = runCatching {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-        // Decode at a size near twice what the list draws, never the full picture (a portrait can be a few megabytes).
-        var sample = 1
-        while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= THUMBNAIL_PX) sample *= 2
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
-    }.getOrNull()
 
     /**
      * Copy the `.xml` files kept beside the characters into the app's folders (replacing what was there).
