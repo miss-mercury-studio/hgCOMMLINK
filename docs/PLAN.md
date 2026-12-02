@@ -1,7 +1,7 @@
 # Chummer 5e for Android: Plan
 
 Living document. Update the status checkboxes, the decisions log and the open questions as work proceeds.
-Last updated: 2026-11-22. Status: M0 and M1 done (M1 phone checks pending); M2 to M6 in progress, with most of the creation and career surface built; M7 not started. The consolidated to-do list is under "Outstanding items" below; the progress log at the end is history.
+Last updated: 2026-11-22. Status: M0 and M1 done (M1 phone checks pending); M2 to M6 in progress, with most of the creation and career surface built; M7 not started. The backlog is in GitHub Issues (see "Outstanding items" below); the progress log at the end is history.
 
 ## Goal
 
@@ -197,86 +197,11 @@ Approach: creation edits a character document (the same DOM we read) and every c
 
 ## Outstanding items
 
-Consolidated 2026-11-22 from the milestones, the source notes and the progress log. Remove an item when it is done and log the work in the progress log.
-
-### A. Unverified (built, never checked)
-Phone:
-- [ ] M1: share out, delete, shared-folder choice, list with several characters.
-- [ ] M6 career UI beyond the Viper session: "+spec", quality removal, career spells.
-- [ ] Accessories and armor mods, plug-ins, loading and unloading ammo.
-- [ ] Arts, enhancements and enchantments at a grade, initiation block on a magician.
-- [ ] Spirits section, critter powers block, shapeshifter creation, finishing a Priority or Sum-to-Ten character.
-- [ ] Picker catalog warm-up timing on the phone itself.
-
-Against desktop Chummer:
-- [ ] Open a finished (career-converted) app file, a file with metavariants, and files edited with gear, ware, weapons or powers.
-- [ ] Karma totals for the Mag files, creation nuyen totals, critter characters (no fixture), spirit and sprite details.
-- [ ] Amend-layer quirks read only from source: `amend_weapon.xml` never applied, `removenode` acting as replace.
-
-### B. Parity gaps
-- [ ] Attributes: 14 of 454 miss (Davis Jones 10, saved by 5.183, may need an old-format reader; Bastion and Blindfire 4, cyberlimb averaging one too low).
-- [ ] Essence: 4 of 35 miss (Bastion, Monomax, Fuzzy-chargen, SCSi).
-- [ ] Creation karma: 7 of 26 miss (Bastion and Yeti complex forms, Resub mystic adept power points, Miko, Ocelot, Ushi and prime quality rules, group contacts).
-- [ ] Bonus handlers: 67 of 246 node types unhandled (about 40 of them used only by life modules, which are out of scope; others include `selectspell`, `addweapon` in power bonuses, `optionalpowers`, `addspirit`, `skillattribute`, vehicle stats); about 118 stored items differ, mostly old-version drift. `focusbindingkarmacost` and `focusbindingkarmamultiplier` now change the focus price in the karma ledger; the spell drain and damage nodes make improvements that nothing reads yet.
-- [ ] Price mysteries: Explosive Rounds (300 against 240), Novacoke and Jazz (double), Bone Lacing (18000 paid 6750).
-- [ ] Not calculated: matrix and astral initiative, skillsofts and activesofts, conditional improvements, broken skill groups, toxin and pathogen immunity, cyberleg movement setting, shapeshifter movement, encumbrance, Cyberzombie, Custom Fit (Stack), FixedValues and Variable essence formulas, essence holes, weapon dice pools, wireless bonuses, fire modes from accessories, flechette ammo, weapon availability and cost.
-- [ ] Chummer creation checks not ported: attribute and skill limits per metatype and group, contact limits, metagenic balance, cyberware grades and capacity, vehicle rules, nuyen limits.
-
-### C. Creation
-- [x] Creation steppers stop at zero karma (`CharacterEditor.withinKarma`); the attribute stepper no longer overspends.
-- [~] Quality prerequisites: `Prerequisites` reads quality, metatype, metatype category, attribute, Magic/Resonance/Depth enabled, power, spell, critter power, ware and gear items and the chargen-only, career-only and priority-only flags. Not read (never refuse): skill, skilltotal, tradition, group, gameplayoption, lifestyle and other kinds. The same-quality-twice limit (`limit`, default once for a quality; `chargenlimit` in creation) is checked too. Qualities with levels are still open.
-- [ ] Choice pickers for weapon and armor selections in bonuses.
-- [ ] Knowledge skill specializations, typed knowledge skill names, knowledge skill type choice.
-- [ ] Special attribute limits (MAG, RES, EDG).
-- [ ] Mystic adepts: power points bought with karma, second Magic attribute rule. Adept way and geas discounts, power enhancements, power prerequisites.
-- [ ] Aspected magician skill group effects, tradition bonuses, creation-mode initiation, contact-point warning, shapeshifter second attribute set, non-retroactive essence modifiers.
-- [ ] Critter characters: optional powers, possession traditions, natural weapons from `naturalweapons`, named specializations, movement text, a Force that changes later.
-- [ ] Gear in creation: items with child items or weapons, function price formulas.
-- [ ] Metatype variants for Priority and Sum-to-Ten (for example Nartaki); `settingshashcode` empty on new characters.
-
-### D. Career
-- [ ] Swapping qualities, quality discounts, `refundkarmaonremove`, free-spell rules.
-- [ ] Lifestyle payments, karma-to-nuyen conversion, career-karma total for refund entries.
-- [x] Undo of negative-quality removal (the quality is re-added from the data) and of group improvements.
-- [~] Selling: gear, weapons and armor can be sold for 100, 75, 50 or 25 percent of their price (`sellPurchase`); ware has no sell link, and upgrading ware grade is not built. Vehicles, and the mods and gear on them, can be sold.
-- [ ] Hide or lock creation-only controls in career (the steppers key off the creation ledgers, so most are already hidden; not reviewed screen by screen).
-- [ ] Replay Viper's whole expense log against an empty character as a test.
-
-### E. Magic and resonance
-- [ ] Spirits: fettering, powers, attributes and skills, services as a pool.
-- [ ] Sprites: compiling and registering in career, threaded forms.
-- [ ] Mentor spirits: mask and paragon flags, Miko's extra Dolphin improvements.
-- [ ] Initiation: group membership karma, cyberadept daemon.
-- [ ] A.I.: program ratings and effects, Depth-based limits. Shapeshifter Shift form and natural weapons in play.
-- [ ] Spell, drain and spell pools on the sheet.
-
-### F. Gear, ware and vehicles
-- [ ] Ware: `forced`-choice items, cyberlimb attribute setup and modular mounts, essence holes, buying ware in creation.
-- [x] Vehicles and drones: a vehicle's own sheet; buying, selling and removing mods and gear after the vehicle (2026-11-27, see the log).
-- [ ] Vehicles and drones, still open: **weapon mounts and vehicle weapons (step 4, not built)**, cyberware bonuses and limb attributes for drone limbs, mod slot limits (total and per category), mods priced by the player (`Variable(10-10000)`), vehicle damage tracks, riggers' control rig and autosofts. Details in the 2026-11-27 entry.
-- [ ] **Pair bonuses for ware (later).** Cyberware and bioware with a `pairbonus` (15 cyberware items: Cyberfins, Skates, Skimmers, Digigrade Legs, Snake Fingers, Cyberlimb Optimization and the lower arms and legs; 8 bioware items: Hand and Foot Webbing, Claws, Striking Callus) give a bonus only when both sides are installed. `CyberwareEditor` copies the `pairbonus` and `pairinclude` blocks onto the saved item but applies only `bonus`, so a pair gives nothing today. Needs: recognise a complete pair (the data's `pairinclude` names what counts, for example a left and a right limb), apply the pair block as improvements when it becomes true, and take it off when one side is removed, sold or undone. Not for drone ware: those bonuses are written for a person's limits, movement and skills (see the 2026-11-27 drone ware entry).
-- [ ] Commlink matrix attributes.
-- [ ] Items whose bonuses use unhandled node types (flagged "not applied yet", for example 165 qualities).
-
-### G. Sheet and UI
-- [ ] Missing sections: drugs, notes, mugshot, commlink matrix attributes, vehicle details, weapon totals. Mugshot thumbnails in the list.
-- [ ] Tap a number to see how it is made up; denser gear and ware rows; quick-reference play mode.
-- [x] New-character screen: the Create button explains what blocks it ("Choose N more free skills").
-- [ ] Custom data from subfolders of the characters folder is not read.
-- [ ] Landscape and tablet are not planned.
-
-### H. Infrastructure and long tail
-- [ ] `sync-chummer` script, pinned upstream commit, warning for files newer than the engine supports.
-- [ ] Data-pack updates without an app release.
-- [ ] Amended-data cache built at install or build time for Chummer's own folders (first open with 7 folders is 6.7 s).
-- [ ] Reduce the DOM heap (about 80 MB) if it becomes a problem.
-- [ ] Sheet export as HTML or PDF.
-- [ ] LifeModule build method (optional); languages beyond English.
-- [ ] Toolchain upgrade (AGP 9.1, compileSdk 37).
+The backlog lives in [GitHub Issues](https://github.com/miss-mercury-studio/hgCOMMLINK/issues), one issue per item, filtered by area label: `verify` (built, never checked on the phone or against desktop Chummer), `parity`, `creation`, `career`, `magic`, `gear`, `vehicles`, `sheet`, `skills`, `rules` and `maintenance`. Move what you finish into the progress log below.
 
 ## Risks
 
-1. **Engine parity:** about 20 years of accumulated rules behavior. The measures: attributes 440/454, essence 31/35, skills 78/78, derived stats and resistances 63/63 (Viper), weapons 120/120, creation karma 19/26, bonus items 565/685. The golden tests keep progress measurable. Creation and bonus handling are built but still have known gaps (see Outstanding items).
+1. **Engine parity:** about 20 years of accumulated rules behavior. The measures: attributes 440/454, essence 31/35, skills 78/78, derived stats and resistances 63/63 (Viper), weapons 120/120, creation karma 19/26, bonus items 565/685. The golden tests keep progress measurable. Creation and bonus handling are built but still have known gaps (see the issues labelled `parity`).
 2. **Checking against Chummer needs its own output.** Saved files store few computed values (no skill totals, limits or armor). Only Viper has a full Chummer print XML. Every other character is checked against stored values or hand-derived numbers until exported. Mitigation: export more characters (Bastion, Blindfire, SCSi, Monomax, Fuzzy-chargen, one magic character).
 3. **Creation validation (M4 and M5):** the most complex rules. Mirror Chummer's source behavior and check each rule against fixtures.
 4. **Phone usability:** Chummer's UI is dense and desktop-oriented. We need a distinct mobile design, not a port.
