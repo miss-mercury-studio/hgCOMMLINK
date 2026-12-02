@@ -95,6 +95,15 @@ Chummer changes its data format between builds (for example how `weaponcategoryd
 
 [chummer-watch.yml](../.github/workflows/chummer-watch.yml) checks every Monday whether Chummer has a newer stable release than the supported list. If so it runs the drift test on that release and opens an issue with the result and the steps to support it. Nothing changes for players until you add the release to the list.
 
+## What the app stores
+
+All in the app's private storage, none of it sent anywhere by the app:
+
+- `characters/` (characters and settings kept in app storage, when no shared folder is chosen), `backups/` (the earlier copy made before each save), and the `storage` preferences (the folder choice). These are in the phone's Google backup (Android Auto Backup, switched on in the manifest, rules in `res/xml/data_extraction_rules.xml`) and come back on a new phone. Keep the total well under Auto Backup's 25 MB. The permission to use a shared folder does not come back, so the app shows a one-time message asking the player to choose it again. Players can turn backup off in the phone's settings.
+- Not backed up, rebuilt from the app: the game data (about 9 MB), the amended cache, `user-settings/`, `user-customdata/`, the crash report.
+
+To test: on a phone that holds no real characters, run the **debug** app, `adb shell bmgr backupnow studio.missmercury.hgcommlink.debug`, reinstall the debug app, and check the characters are back. Never uninstall the release app.
+
 ## Getting the APK to testers
 
 - Public repo: testers open the repo's **Releases** page on their phone and tap the `.apk` (Android asks to allow installs from the browser the first time).

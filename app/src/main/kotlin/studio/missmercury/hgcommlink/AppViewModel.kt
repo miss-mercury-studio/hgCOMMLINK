@@ -94,6 +94,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         refresh()
+        // After a restore onto a new phone the folder choice came back but not the permission to use it.
+        if (repo.takeLostFolderNotice()) message = "Your folder choice did not come with the backup. Choose it again from the menu."
         // Hashing the data takes a moment; it is done once, off the main thread, so every screen can say which version is in use.
         viewModelScope.launch { gameDataVersion = runCatching { io { gameData.version() } }.getOrNull() }
     }
