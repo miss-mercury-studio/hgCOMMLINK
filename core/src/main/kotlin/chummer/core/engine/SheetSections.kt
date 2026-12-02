@@ -20,6 +20,8 @@ data class SheetSections(
     val contacts: List<ContactLine>,
     val lifestyles: List<LifestyleLine>,
     val martialArts: List<MartialArtLine>,
+    /** The character's free-text notes (the Notes box in Chummer's Info tab), trimmed; empty when there are none. */
+    val notes: String = "",
 ) {
     /** A martial arts style and its techniques (GUIDs for removing them). */
     data class MartialArtLine(val guid: String, val name: String, val techniques: List<Pair<String, String>>)
@@ -148,7 +150,7 @@ data class SheetSections(
             val arts = c.root.child("martialarts")?.children("martialart").orEmpty().map { a ->
                 MartialArtLine(a.t("guid"), a.t("name"), a.child("martialarttechniques")?.children("martialarttechnique").orEmpty().map { it.t("guid") to it.t("name") })
             }
-            return SheetSections(sets, weapons, wares, gear, vehicles, contacts, lifestyles, arts)
+            return SheetSections(sets, weapons, wares, gear, vehicles, contacts, lifestyles, arts, notes = c.root.t("notes"))
         }
 
         /** A limb's Strength or Agility: the rating of the upgrade that sets it (its data entry's limits name [marker]), else the drone's [base] figure. */

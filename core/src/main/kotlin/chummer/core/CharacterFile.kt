@@ -127,6 +127,18 @@ class CharacterFile(val doc: Document) {
         appVersion = appVersion, edition = root.text("gameedition").orEmpty(),
     )
 
+    /**
+     * The character's main portrait as the image file's bytes (a PNG or JPEG), or null when there is none. The file keeps each
+     * portrait as base64 text in `mugshots/mugshot` and the index of the main one in `mainmugshotindex` (-1 when there is none).
+     * Not part of [summary] because decoding takes a moment and most callers do not need it.
+     */
+    fun mainMugshot(): ByteArray? {
+        val index = root.text("mainmugshotindex")?.trim()?.toIntOrNull() ?: return null
+        val text = root.child("mugshots")?.children("mugshot").orEmpty().getOrNull(index)?.textContent?.trim().orEmpty()
+        if (text.isEmpty()) return null
+        return runCatching { java.util.Base64.getDecoder().decode(text.filterNot { it.isWhitespace() }) }.getOrNull()?.takeIf { it.isNotEmpty() }
+    }
+
     /** A skill as stored (active or knowledge). Totals are not stored; the engine computes them. */
     data class SkillRow(
         val name: String, val suid: String, val category: String, val base: Int, val karma: Int,
