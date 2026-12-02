@@ -479,7 +479,7 @@ fun NuyenCard(l: chummer.core.engine.NuyenLedger, vm: AppViewModel) {
 fun androidx.compose.foundation.lazy.LazyListScope.adeptPowerItems(pp: chummer.core.engine.PowerPoints, vm: AppViewModel, onAdd: () -> Unit) {
     item {
         val over = pp.used > pp.total + 0.001
-        TerminalCard("Adept powers", tag = "03", accent = if (over) CriticalRed else PhosphorGreen) {
+        TerminalCard("Adept powers", accent = if (over) CriticalRed else PhosphorGreen) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 TelemetryStrip(
                     listOf("POINTS" to formatPoints(pp.total), "USED" to formatPoints(pp.used), "LEFT" to formatPoints(pp.left)),
