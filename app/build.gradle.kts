@@ -82,7 +82,9 @@ dependencies {
 }
 
 // Chummer's game data ships unmodified inside the APK; the app unpacks it on first run.
-val chummerSrc = providers.gradleProperty("chummer.src")
+val chummerSrc = providers.gradleProperty("chummer.src").orElse(
+    providers.provider { throw GradleException("Set chummer.src to a checkout of chummer5a (at the commit in chummer-pin.txt): put chummer.src=/path/to/chummer5a in ~/.gradle/gradle.properties, or pass -Pchummer.src=/path/to/chummer5a. See README, Building.") },
+)
 val copyChummerData = tasks.register<Copy>("copyChummerData") {
     from(File(chummerSrc.get(), "Chummer/data")) {
         include("*.xml")

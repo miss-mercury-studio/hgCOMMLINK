@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  What goes into the phone's Google backup and into a phone-to-phone transfer: the player's characters, their backup zips and the
+  storage choice. Nothing else. Once an <include> is given, everything not listed is left out, which keeps out the game data
+  (about 9 MB unpacked, rebuilt from the app), the copies of settings profiles and custom data, the crash report and caches. Auto Backup
+  allows 25 MB in all. The shared-folder permission does not survive a restore; the app asks for the folder again.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="characters/" />
+        <include domain="file" path="backups/" />
+        <include domain="sharedpref" path="storage.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="characters/" />
+        <include domain="file" path="backups/" />
+        <include domain="sharedpref" path="storage.xml" />
+    </device-transfer>
+</data-extraction-rules>

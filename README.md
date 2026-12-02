@@ -2,7 +2,7 @@
 
 A Shadowrun 5th Edition character app for Android. It creates and manages characters on a phone and aims to match the numbers [Chummer 5a](https://github.com/chummer5a/chummer5a) produces on the desktop.
 
-> **Status: early development (v0.1.0).** It builds and runs on a Galaxy S24 Ultra, but it is not feature-complete and has not been released. See [docs/PLAN.md](docs/PLAN.md) for exactly what works and what does not.
+> **Status: in active development.** It is released and in use, but not feature-complete. Download the latest build from [Releases](https://github.com/miss-mercury-studio/hgCOMMLINK/releases), see [CHANGELOG.md](CHANGELOG.md) for what changed in each version, and [docs/PLAN.md](docs/PLAN.md) for exactly what works and what does not.
 
 ## What it does
 
@@ -37,15 +37,20 @@ The app does not rewrite Chummer's rules from scratch. It ships Chummer's XML ga
 Requirements: JDK 17, the Android SDK (compileSdk 36, minSdk 31), and a local checkout of [chummer5a](https://github.com/chummer5a/chummer5a). The build copies Chummer's `data`, `customdata` and `lang/en-us.xml` into the APK, and the reference characters used by the tests are not in this repository.
 
 1. Clone chummer5a next to this repo.
-2. Point the build at it, either by editing `chummer.src` in `gradle.properties` or on the command line:
+2. Tell the build where it is. Put this once in `~/.gradle/gradle.properties` (your user folder, not this repo), or pass it with `-P` each time:
+   ```
+   chummer.src=/path/to/chummer5a
+   ```
+   On Windows that file is `C:\Users\<you>\.gradle\gradle.properties` (create it if it is not there). Write paths with forward slashes, for example `chummer.src=C:/Users/<you>/Documents/CODE/chummer5a`. If you moved here from an older checkout that had these lines in this repo's `gradle.properties`, copy them to that file.
    ```
    ./gradlew -Pchummer.src=/path/to/chummer5a :app:assembleDebug
    ```
+   Without it the build stops with a message saying what to set.
 3. Run the core tests (desktop, no device needed):
    ```
-   ./gradlew -Pchummer.src=/path/to/chummer5a :core:test
+   ./gradlew :core:test
    ```
-   Some tests also read example characters through the `chummer.reference` property and skip or fail without them. All test modes and CI workflows are described in [docs/TESTING.md](docs/TESTING.md).
+   Some tests read private example characters through the optional `chummer.reference` property (a folder; set it the same way). Without it, those tests are left out and the rest run, as with `-Pchummer.publicOnly=true`. All test modes and CI workflows are described in [docs/TESTING.md](docs/TESTING.md).
 
 Install the debug APK on a device, then open or import a `.chum5` file, or create a new character from the character list.
 

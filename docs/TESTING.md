@@ -24,8 +24,8 @@ Tests read three outside inputs. Gradle passes them as system properties (see `c
 
 | Property | What it is | Where it is set |
 |---|---|---|
-| `chummer.src` | A checkout of [chummer5a](https://github.com/chummer5a/chummer5a): its `Chummer/data` and its public test characters (`Chummer.Tests/TestFiles`). | `gradle.properties` locally, `-Pchummer.src=...` in CI. CI uses the commit in `chummer-pin.txt`. |
-| `chummer.reference` | Private reference characters (such as `Viper_career.chum5` and its settings). Not in this repo. | `gradle.properties`, local only. |
+| `chummer.src` | A checkout of [chummer5a](https://github.com/chummer5a/chummer5a): its `Chummer/data` and its public test characters (`Chummer.Tests/TestFiles`). | `~/.gradle/gradle.properties` locally (required; the build stops with a message if it is missing), `-Pchummer.src=...` in CI. CI uses the commit in `chummer-pin.txt`. |
+| `chummer.reference` | Private reference characters (such as `Viper_career.chum5` and its settings). Not in this repo. Optional: without it the tests that need it are left out, as in mode 2. | `~/.gradle/gradle.properties`, local only. |
 | `chummer.submitted` | Optional folder of characters from bug reports and testers, kept outside the repo. One folder per character, with its settings profile and custom data beside it. Empty when not set. Layout is in `Fixtures.kt`. | `-Pchummer.submitted=...`. Changing the folder reruns the tests. |
 
 `Fixtures.characters()` is the upstream characters, plus the Viper reference character if present, plus any submitted ones. A submitted character with a missing settings profile or custom data folder fails and says what to add. Upstream and reference characters fall back to Chummer's first built-in profile instead.
@@ -38,7 +38,7 @@ Tests read three outside inputs. Gradle passes them as system properties (see `c
 ./gradlew :core:test
 ```
 
-Uses `chummer.src` and `chummer.reference` from `gradle.properties` (the pinned Chummer data). This is everything. About 40 test classes read the private reference characters and cannot run anywhere else.
+Uses `chummer.src` and `chummer.reference` from `~/.gradle/gradle.properties` (the pinned Chummer data). This is everything. About 40 test classes read the private reference characters and cannot run anywhere else.
 
 ### 2. Public only
 

@@ -44,6 +44,21 @@ class CharacterRepository(private val context: Context) {
     }
 
     /**
+     * True once, when a shared folder was chosen but its permission is gone (a restore onto a new phone does not bring the permission
+     * back), so the app has fallen back to app storage. It is remembered per folder, so the message is not repeated.
+     */
+    fun takeLostFolderNotice(): Boolean {
+        val tree = prefs.getString("tree", null) ?: return false
+        if (prefs.getString("lost_folder_told", null) == tree) return false
+        val uri = Uri.parse(tree)
+        val granted = context.contentResolver.persistedUriPermissions
+            .any { it.uri == uri && it.isReadPermission && it.isWritePermission }
+        if (granted) return false
+        prefs.edit().putString("lost_folder_told", tree).apply()
+        return true
+    }
+
+    /**
      * Whether a new player should be asked to choose a folder: no choice has been made, no folder is stored, and app storage
      * holds no characters (someone who already has characters keeps them and gets the app-storage warning instead).
      */

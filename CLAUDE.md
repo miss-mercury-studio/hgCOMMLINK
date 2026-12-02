@@ -1,6 +1,6 @@
 # hgCOMMLINK: notes for Claude
 
-Android app (Kotlin, Compose) plus a pure-Kotlin `core` engine that reproduces Chummer 5a's Shadowrun 5e numbers. See [docs/PLAN.md](docs/PLAN.md) for status and [docs/RELEASING.md](docs/RELEASING.md) for the release process.
+Android app (Kotlin, Compose) plus a pure-Kotlin `core` engine that reproduces Chummer 5a's Shadowrun 5e numbers. See [docs/PLAN.md](docs/PLAN.md) for status and [docs/RELEASING.md](docs/RELEASING.md) for the release process. Contributor norms (how to build, the pull request rules, where to find work) are in [CONTRIBUTING.md](CONTRIBUTING.md); keep the two from disagreeing.
 
 ## Change log (always)
 
@@ -22,4 +22,4 @@ Android app (Kotlin, Compose) plus a pure-Kotlin `core` engine that reproduces C
 - Debug and release are separate apps: debug is `studio.missmercury.hgcommlink.debug` ("hgCOMMLINK (debug)"), release is `studio.missmercury.hgcommlink`. `installDebug` never touches the release app. Use the `.debug` id with `adb shell am`, `run-as` and `logcat`.
 - Never uninstall an app on the user's phone: that deletes characters kept in app storage.
 - The phone is reached over wireless debugging (the IP and port change; ask for them if `adb devices` is empty). It must be unlocked to drive the UI.
-- `:core:test` needs the `chummer.src` checkout and the reference characters. CI runs only the change log test.
+- `:core:test` needs `chummer.src` (the Chummer checkout) and, for the full run, `chummer.reference` (the reference characters), both set in `~/.gradle/gradle.properties`, not in the repo; without `chummer.reference` the tests that need it are left out. CI runs only the change log test.
