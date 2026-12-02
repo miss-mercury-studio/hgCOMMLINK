@@ -18,6 +18,7 @@ An Android app (Kotlin, Compose) for creating and managing Shadowrun 5e characte
 | 2026-11-21 | Cloud features tabled. Support convenient file management instead (Storage Access Framework, share, "open with"). |
 | 2026-11-21 | ChummerHub / ChummerNet is out of scope. |
 | 2026-11-21 | Approach: data-driven interpreter. Ship Chummer's XML data unmodified, and build a smaller Kotlin engine that interprets `<bonus>` nodes through a handler registry. |
+| 2026-11-24 | Game data: the app never touches the network for it. The player brings Chummer's release zip or folder and the app copies it in, so it needs no INTERNET permission and the privacy policy and Data Safety answers stay "no data". An in-app download of pinned, hashed files was left out for that reason. (Reasoning in [archive/GAME_DATA_PLAN.md](archive/GAME_DATA_PLAN.md).) |
 
 ## References
 

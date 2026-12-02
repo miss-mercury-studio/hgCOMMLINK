@@ -1,3 +1,5 @@
+> The original plan for importing Chummer's game data. It was finished in 0.2.0 and is kept for the reasoning; the status lines below are history. What still matters is in [RELEASING.md](../RELEASING.md) ("Chummer's data") and [TESTING.md](../TESTING.md) (mode 5).
+
 # Game data for the Play edition: plan
 
 Status: Phase 0 is done on `master`. Phases 1 to 4 are built on branch `play-edition` (zip and folder import, the version type and fingerprint, the version shown in the setup screen, the Game data sheet, What's new, sheet warnings and bug and crash reports, and the Get Chummer button). Not yet tried on a phone: the first-run screen and the real import (the phone was locked). Still open: Phase 5's phone test, the remember-a-download-in-progress stretch, and updating the Play listing text for the final wording.
