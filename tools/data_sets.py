@@ -8,7 +8,7 @@
 
 The fingerprint is a SHA-256 over the top-level data/*.xml files: for each file, sorted by name, its name and the SHA-256 of its
 bytes with carriage returns removed (so a Windows checkout, a Linux checkout and a release zip of the same data agree). The app
-computes the same value (see docs/GAME_DATA_PLAN.md).
+computes the same value (see docs/RELEASING.md, "Chummer's data").
 
 `test` builds a folder that is one release's data, lang and customdata plus the pinned checkout's test characters (which are the
 same in every build tested so far), and runs `:core:test` against it. The pinned data itself is the normal local run.

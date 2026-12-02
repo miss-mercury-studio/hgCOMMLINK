@@ -1,6 +1,6 @@
 # Testing and CI
 
-Every way the tests run, and every GitHub workflow. For the release steps themselves see [RELEASING.md](RELEASING.md); for the game data support list see [GAME_DATA_PLAN.md](GAME_DATA_PLAN.md).
+Every way the tests run, and every GitHub workflow. For the release steps themselves see [RELEASING.md](RELEASING.md); for how Chummer data sets are identified see "Chummer's data" there.
 
 ## What is tested
 

@@ -91,6 +91,14 @@ python tools/data_sets.py test --zip Chummer5.226.0.zip     # runs :core:test on
 python tools/data_sets.py fingerprint Chummer5.226.0.zip    # the line to add to chummer-supported.txt once the tests pass
 ```
 
+What identifies a data set, and where its parts are:
+
+- **Release zip layout:** flat, with `data/`, `lang/` and `customdata/` at the zip root (no `Chummer/` folder), plus `changelog.txt` and the program files. The app also accepts them under one folder level, so a repo-style `Chummer/data/...` works.
+- **Version:** the data XML carries no version marker. `changelog.txt` at the zip root starts with `Future Build N`, then `Build M`; the version is the first `Build` after the "Future" heading. The source repo has no such file at its root.
+- **Fingerprint:** the only reliable identity. It is a SHA-256 over the sorted list of `data/*.xml` names and each file's SHA-256, with carriage returns removed from the contents first, so Windows and Linux checkouts and the release zip agree. The Kotlin code (`GameDataVersion`) and `tools/data_sets.py` compute the same value.
+- **Stable release vs the pin:** they differ (about 45 data files changed between the pinned nightly and 5.226.0, and 5.226.0 has no `drugs.xml`), which is why both are in `chummer-supported.txt`.
+- **What to tell players to download:** the release zip (about 44 MB), not "Download ZIP" of the repository, which is about 600 MB.
+
 Chummer changes its data format between builds (for example how `weaponcategorydice` is written), so a new release can need engine changes before it is listed. `DataSetDriftTest` helps: it fails when a data set has a kind of bonus node (`bonus-shapes.txt`) that no checked data set had, or a catalog that comes out empty. After making sure the engine reads the new shapes, add them with `./gradlew -Pchummer.updateShapes=true :core:test --tests chummer.core.engine.DataSetDriftTest` (run it once per data set; it merges).
 
 [chummer-watch.yml](../.github/workflows/chummer-watch.yml) checks every Monday whether Chummer has a newer stable release than the supported list. If so it runs the drift test on that release and opens an issue with the result and the steps to support it. Nothing changes for players until you add the release to the list.
