@@ -1,6 +1,6 @@
 # hgCOMMLINK: notes for Claude
 
-Android app (Kotlin, Compose) plus a pure-Kotlin `core` engine that reproduces Chummer 5a's Shadowrun 5e numbers. See [docs/PLAN.md](docs/PLAN.md) for status and [docs/RELEASING.md](docs/RELEASING.md) for the release process.
+Android app (Kotlin, Compose) plus a pure-Kotlin `core` engine that reproduces Chummer 5a's Shadowrun 5e numbers. See [docs/PLAN.md](docs/PLAN.md) for status and [docs/RELEASING.md](docs/RELEASING.md) for the release process. Contributor norms (how to build, the pull request rules, where to find work) are in [CONTRIBUTING.md](CONTRIBUTING.md); keep the two from disagreeing.
 
 ## Change log (always)
 
