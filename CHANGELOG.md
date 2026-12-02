@@ -7,6 +7,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ## [Unreleased]
 
 ### Added
+- **The Life tab shows your character's notes.**
 - **Characters kept in app storage are included in your phone's backup, so they come back on a new phone.** If the app can no longer use the folder you chose, such as after a restore, it asks you to choose it again.
 - **The app warns when characters are kept in app storage, and moves them for you when you choose a folder.**
 - **New players are asked to choose a folder for their characters when they first open the app.**

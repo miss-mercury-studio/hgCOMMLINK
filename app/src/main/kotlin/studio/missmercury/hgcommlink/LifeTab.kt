@@ -98,6 +98,10 @@ internal fun Life(g: chummer.core.engine.SheetSections, s: Sheet, vm: AppViewMod
                 if (creating) RemoveLink { vm.removePurchase(art.guid) }
             }
         }
+        if (g.notes.isNotBlank()) {
+            item { SubHeader("Notes") }
+            item { Text(g.notes, style = MaterialTheme.typography.bodySmall) }
+        }
     }
     if (canBuy) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TerminalButton("+ Lifestyle", { addingLifestyle = true }, Modifier.weight(1f))
