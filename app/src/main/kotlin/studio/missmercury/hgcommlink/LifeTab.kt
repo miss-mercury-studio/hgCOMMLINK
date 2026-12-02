@@ -33,6 +33,7 @@ internal fun Life(g: chummer.core.engine.SheetSections, s: Sheet, vm: AppViewMod
     val canBuy = s.career != null || s.creationBuy != null
     val creating = s.creationBuy != null
     var addingArt by remember { mutableStateOf(false) }
+    var editingNotes by remember { mutableStateOf(false) }
     var addingLifestyle by remember { mutableStateOf(false) }
     var lifestyleFor by remember { mutableStateOf<chummer.core.engine.LifestyleOption?>(null) }
     var addingCritter by remember { mutableStateOf(false) }
@@ -100,15 +101,28 @@ internal fun Life(g: chummer.core.engine.SheetSections, s: Sheet, vm: AppViewMod
                 if (creating) RemoveLink { vm.removePurchase(art.guid) }
             }
         }
-        if (g.notes.isNotBlank()) {
+        if (g.notes.isNotBlank() || canBuy) {
             item { SubHeader("Notes") }
-            item { Text(g.notes, style = MaterialTheme.typography.bodySmall) }
+            item { if (g.notes.isNotBlank()) Text(g.notes, style = MaterialTheme.typography.bodySmall) else Text("No notes.", style = MaterialTheme.typography.bodySmall, color = MutedSilver) }
+            if (canBuy) item {
+                Text(if (g.notes.isBlank()) "+ notes" else "edit notes", Modifier.clickable { editingNotes = true }.padding(vertical = 8.dp), style = MaterialTheme.typography.labelSmall, color = PhosphorGreen)
+            }
         }
     }
     if (canBuy) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TerminalButton("+ Lifestyle", { addingLifestyle = true }, Modifier.weight(1f))
         TerminalButton("+ Martial art", { addingArt = true }, Modifier.weight(1f))
     }
+    }
+    if (editingNotes) {
+        var text by remember { mutableStateOf(g.notes) }
+        TerminalSheet("Notes", onDismiss = { editingNotes = false }, tall = true) { close ->
+            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                androidx.compose.material3.OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().heightIn(min = 220.dp), minLines = 8, placeholder = { Text("Anything you want to remember about this character") })
+                TerminalButton("Save", { close(); vm.setNotes(text) }, Modifier.fillMaxWidth(), filled = true, enabled = text != g.notes)
+                TerminalButton("Cancel", close, Modifier.fillMaxWidth())
+            }
+        }
     }
     if (addingLifestyle) {
         val options = remember { vm.lifestyleOptions() }

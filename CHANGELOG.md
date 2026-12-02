@@ -9,7 +9,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ### Added
 - **Characters with a portrait show it in the character list.**
 - **The Gear tab lists your drugs under their own heading.**
-- **The Life tab shows your character's notes.**
+- **The Life tab shows your character's notes, and you can write or change them there.**
 - **Characters kept in app storage are included in your phone's backup, so they come back on a new phone.** If the app can no longer use the folder you chose, such as after a restore, it asks you to choose it again.
 - **The app warns when characters are kept in app storage, and moves them for you when you choose a folder.**
 - **New players are asked to choose a folder for their characters when they first open the app.**

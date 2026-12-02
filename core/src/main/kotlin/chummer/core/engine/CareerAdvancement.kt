@@ -666,6 +666,13 @@ class CareerAdvancement(
     /** Switch a gear item (a plug-in, say) on or off. */
     fun setGearEquipped(guid: String, equipped: Boolean): Boolean = GearEditor(file, data, settings).setEquipped(guid, equipped)
 
+    /** Replace the character's free-text notes (Chummer's Notes box). No cost, so no expense entry; an empty text clears them. */
+    fun setNotes(text: String): Boolean {
+        val node = file.root.child("notes") ?: file.doc.createElement("notes").also { file.root.appendChild(it) }
+        node.textContent = text
+        return true
+    }
+
     /** Fold identical loose gear stacks into this one (Chummer's Merge Quantity). */
     fun mergeGear(guid: String): Boolean = GearEditor(file, data, settings).mergeStacks(guid)
 
