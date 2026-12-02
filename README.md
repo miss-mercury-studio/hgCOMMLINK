@@ -2,7 +2,7 @@
 
 A Shadowrun 5th Edition character app for Android. It creates and manages characters on a phone and aims to match the numbers [Chummer 5a](https://github.com/chummer5a/chummer5a) produces on the desktop.
 
-> **Status: early development (v0.1.0).** It builds and runs on a Galaxy S24 Ultra, but it is not feature-complete and has not been released. See [docs/PLAN.md](docs/PLAN.md) for exactly what works and what does not.
+> **Status: in active development.** It is released and in use, but not feature-complete. Download the latest build from [Releases](https://github.com/miss-mercury-studio/hgCOMMLINK/releases), see [CHANGELOG.md](CHANGELOG.md) for what changed in each version, and [docs/PLAN.md](docs/PLAN.md) for exactly what works and what does not.
 
 ## What it does
 
