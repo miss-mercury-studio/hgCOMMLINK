@@ -2,7 +2,11 @@ name: Tests
 
 # Runs the core tests that need nothing but public files: the engine against Chummer's own test characters, at the commit in
 # chummer-pin.txt. The tests that read the private reference characters are left out (-Pchummer.publicOnly) and run from the
-# private fixtures repository instead. No secrets are used here, so it is safe to run on pull requests from forks.
+# private fixtures repository instead. A second job builds the debug app, so a pull request cannot merge with an app that does not
+# compile, and keeps the APK for a week. No secrets are used here, so it is safe to run on pull requests from forks.
+# The APK is signed with the runner's own debug key, so it cannot be installed over a debug app built on the PC (Android refuses a
+# different signature). Never uninstall that app to make room: it holds your characters. Install it only on a phone that has no debug
+# app yet, or copy characters out first.
 on:
   push:
     branches: [master]
@@ -44,4 +48,50 @@ jobs:
         with:
           name: core-test-report
           path: core/build/reports/tests/test
+          retention-days: 7
+
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The build ships Chummer's game data, so it needs a checkout of chummer5a at the commit in chummer-pin.txt.
+      - name: Check out Chummer at the pinned commit
+        run: |
+          git clone --filter=blob:none https://github.com/chummer5a/chummer5a.git ../chummer5a
+          git -C ../chummer5a checkout "$(cat chummer-pin.txt)"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build the debug app
+        run: ./gradlew -Pchummer.src=$GITHUB_WORKSPACE/../chummer5a :app:assembleDebug
+
+      - name: Show what is in the APK
+        run: |
+          apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          ls -l "$apk"
+          echo "--- game data and other assets (uncompressed size, name)"
+          unzip -l "$apk" | grep ' assets/' | awk '{print $1, $4}' | sort -rn | head -15
+          echo "assets: $(unzip -l "$apk" | grep -c ' assets/chummer-data/') data files, $(unzip -l "$apk" | grep -c ' assets/chummer-customdata/') custom data files"
+          echo "--- largest parts"
+          unzip -l "$apk" | awk '{print $1, $4}' | sort -rn | head -12
+
+      - name: Keep the debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: hgcommlink-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 7
+
+      - name: Keep the build report if it failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-build-report
+          path: app/build/reports
           retention-days: 7

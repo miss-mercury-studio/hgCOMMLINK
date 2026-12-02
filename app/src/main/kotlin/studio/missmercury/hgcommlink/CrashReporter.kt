@@ -36,15 +36,22 @@ object CrashReporter {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
-                file(app).writeText(
-                    CrashReport.format(appVersion(app), device(), android(), now(), thread.name, error.stackTraceToString(), gameData(app)),
-                )
+                // `adb shell am crash` is a developer's test, not a bug: do not offer to report it.
+                if (!isAdbInduced(error)) {
+                    file(app).writeText(
+                        CrashReport.format(appVersion(app), device(), android(), now(), thread.name, error.stackTraceToString(), gameData(app)),
+                    )
+                }
             } catch (_: Throwable) {
                 // Never let reporting hide the crash itself.
             }
             previous?.uncaughtException(thread, error)
         }
     }
+
+    /** True when the throwable, or any cause, is the system's "shell-induced crash" from `adb shell am crash`. */
+    private fun isAdbInduced(error: Throwable): Boolean =
+        generateSequence(error) { it.cause?.takeIf { c -> c !== it } }.take(20).any { it.javaClass.name.endsWith("CrashedByAdbException") }
 
     /** The report saved by the last crash, or null. */
     fun pending(context: Context): String? = file(context).takeIf { it.isFile }?.readText()?.takeIf { it.isNotBlank() }
