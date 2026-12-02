@@ -41,16 +41,8 @@ internal fun Overview(s: Sheet, vm: AppViewModel, portrait: androidx.compose.ui.
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // The portrait, folded away until asked for so it does not push the numbers down the screen.
-        portrait?.let {
-            Section("Portrait", collapsible = true, startExpanded = false) {
-                androidx.compose.foundation.Image(
-                    it, contentDescription = "Portrait of ${s.name}", contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
-                )
-            }
-        }
-        CareerCard(s, vm)
+        // Order is by use at the table. A character in creation works on its ledgers first (points, karma, nuyen, finishing);
+        // a career character's damage track and vitals come first, and the bookkeeping (karma, nuyen, the log) sits below the numbers.
         s.points?.let { PointsSection(it) }
         s.karmaLedger?.let { KarmaSection(it, s.review) }
         s.creationBuy?.let { NuyenCard(it.ledger, vm) }
@@ -60,7 +52,7 @@ internal fun Overview(s: Sheet, vm: AppViewModel, portrait: androidx.compose.ui.
         if (s.isCareer) DamageCard(s, vm)
 
         // The numbers needed in play, together: initiative, condition, armor.
-        TerminalCard("Vitals", tag = if (s.isCareer) "02" else "01") {
+        Section("Vitals", collapsible = true, whenFolded = "Init ${s.initiativeValue}+${s.initiativeDice}d6  Armor ${s.armor.general}  Soak ${s.soak}") {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Stat("Initiative", "${s.initiativeValue} + ${s.initiativeDice}d6", Modifier.weight(1.4f))
@@ -86,7 +78,7 @@ internal fun Overview(s: Sheet, vm: AppViewModel, portrait: androidx.compose.ui.
 
         // An attribute this character cannot have at all (an A.I.'s physical ones: maximum 0, value 0) is left off.
         val shownAttributes = s.attributes.filterNot { it.maximum == 0 && it.total == 0 }
-        Section("Attributes") {
+        Section("Attributes", collapsible = true) {
             if (creation) {
                 // Two to a row, each with its own minus and plus, so the buttons are big enough to hit.
                 shownAttributes.chunked(2).forEach { pair ->
@@ -124,7 +116,7 @@ internal fun Overview(s: Sheet, vm: AppViewModel, portrait: androidx.compose.ui.
             }
         }
 
-        Section("Limits") {
+        Section("Limits", collapsible = true, whenFolded = "${s.limits.physical} / ${s.limits.mental} / ${s.limits.social} / ${s.limits.astral}") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Stat("Physical", s.limits.physical.toString(), Modifier.weight(1f))
                 Stat("Mental", s.limits.mental.toString(), Modifier.weight(1f))
@@ -154,6 +146,16 @@ internal fun Overview(s: Sheet, vm: AppViewModel, portrait: androidx.compose.ui.
                 Text("${s.liftWeight} kg / ${s.carryWeight} kg", fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
             }
         }
+        CareerCard(s, vm)
+        // The portrait, folded away until asked for so it does not push the numbers down the screen.
+        portrait?.let {
+            Section("Portrait", collapsible = true, startExpanded = false) {
+                androidx.compose.foundation.Image(
+                    it, contentDescription = "Portrait of ${s.name}", contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
+                )
+            }
+        }
     }
 }
 
@@ -179,7 +181,7 @@ private fun AttributeTile(a: Sheet.AttributeLine, buyable: Boolean, vm: AppViewM
 /** The free points of a Priority or Sum-to-Ten character: what is left to spend in each pool. */
 @Composable
 private fun PointsSection(p: chummer.core.engine.PointsLedger) {
-    Section("Points", summary = "attributes ${p.attributes.left}  skills ${p.skills.left}") {
+    Section("Points", collapsible = true, summary = "attributes ${p.attributes.left}  skills ${p.skills.left}") {
         listOf(
             "Attributes" to p.attributes, "Special attributes" to p.special, "Skills" to p.skills, "Skill groups" to p.groups,
         ).forEach { (label, pool) ->
@@ -252,7 +254,7 @@ private fun FinishCard(review: chummer.core.engine.CreationReview, vm: AppViewMo
 @Composable
 private fun DamageCard(s: Sheet, vm: AppViewModel) {
     val d = s.damage
-    TerminalCard("Damage", tag = "01") {
+    Section("Damage", collapsible = true, whenFolded = "P ${d.physical}/${d.physicalMax}" + if (d.stunMax > 0) "  S ${d.stun}/${d.stunMax}" else "") {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             DamageTrack("Physical", d.physical, d.physicalMax, d.overflowMax, d.threshold) { vm.changeDamage("physical", it) }
             if (d.stunMax > 0)             DamageTrack("Stun", d.stun, d.stunMax, 0, d.threshold) { vm.changeDamage("stun", it) }
