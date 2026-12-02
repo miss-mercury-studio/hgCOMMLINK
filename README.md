@@ -41,6 +41,7 @@ Requirements: JDK 17, the Android SDK (compileSdk 36, minSdk 31), and a local ch
    ```
    chummer.src=/path/to/chummer5a
    ```
+   On Windows that file is `C:\Users\<you>\.gradle\gradle.properties` (create it if it is not there). Write paths with forward slashes, for example `chummer.src=C:/Users/<you>/Documents/CODE/chummer5a`. If you moved here from an older checkout that had these lines in this repo's `gradle.properties`, copy them to that file.
    ```
    ./gradlew -Pchummer.src=/path/to/chummer5a :app:assembleDebug
    ```
