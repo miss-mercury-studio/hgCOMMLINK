@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
@@ -34,12 +35,21 @@ import studio.missmercury.hgcommlink.ui.*
 import chummer.core.engine.Sheet
 
 @Composable
-internal fun Overview(s: Sheet, vm: AppViewModel) {
+internal fun Overview(s: Sheet, vm: AppViewModel, portrait: androidx.compose.ui.graphics.ImageBitmap? = null) {
     val creation = s.karmaLedger != null
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        // The portrait, folded away until asked for so it does not push the numbers down the screen.
+        portrait?.let {
+            Section("Portrait", collapsible = true, startExpanded = false) {
+                androidx.compose.foundation.Image(
+                    it, contentDescription = "Portrait of ${s.name}", contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
+                )
+            }
+        }
         CareerCard(s, vm)
         s.points?.let { PointsSection(it) }
         s.karmaLedger?.let { KarmaSection(it, s.review) }

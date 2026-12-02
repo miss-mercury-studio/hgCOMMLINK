@@ -62,6 +62,10 @@ fun SheetScreen(open: OpenCharacter, vm: AppViewModel) {
             )
             else -> {
                 Header(sheet, open.warning)
+                // The portrait is decoded off the main thread, once per character.
+                val portrait by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, open.file.id) {
+                    value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { open.character.mainMugshot()?.let { decodePortrait(it, 480) } }
+                }
                 // The Magic tab appears once the character has magic switched on (for example with the Magician quality).
                 val tabs = buildList {
                     add("Overview" to "STATS"); add("Skills" to "SKILL")
@@ -72,7 +76,7 @@ fun SheetScreen(open: OpenCharacter, vm: AppViewModel) {
                 val current = if (tabs.any { it.first == tabName }) tabName else "Overview"
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     when (current) {
-                        "Overview" -> Overview(sheet, vm)
+                        "Overview" -> Overview(sheet, vm, portrait)
                         "Skills" -> Skills(sheet, vm)
                         "Magic" -> Magic(sheet, vm)
                         "Resonance" -> Resonance(sheet, vm)
