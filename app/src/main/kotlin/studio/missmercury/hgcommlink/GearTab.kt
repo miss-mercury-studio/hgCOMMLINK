@@ -113,6 +113,30 @@ internal fun Gear(g: chummer.core.engine.SheetSections, s: Sheet, vm: AppViewMod
         )
     }
     Column(Modifier.fillMaxSize()) {
+    // One gear card; the gear list and the drugs list below both use it.
+    val gearCard: @Composable (chummer.core.engine.SheetSections.GearLine) -> Unit = { it ->
+        // Gear comes in dozens, so its cards are compact: the tags and the one action (sell in career, remove in creation) share a line.
+        // Gear with something plugged in, or that takes plug-ins, opens its own sheet when you can change things.
+        val manage = canBuy && it.guid.isNotEmpty() && (it.parts.isNotEmpty() || it.pluggable)
+        ItemCard(Quicksilver, compact = true) {
+            Column(Modifier.fillMaxWidth().then(if (manage) Modifier.clickable { managingGear = it.guid } else Modifier), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            CardTitle(if (it.extra.isBlank()) it.name else "${it.name} (${it.extra})", trailing = if (it.quantity != "1") "x${it.quantity}" else null, hint = if (manage) "MANAGE ›" else null)
+            val tags = buildList {
+                it.category.takeIf { c -> c.isNotBlank() }?.let { c -> add(c to MutedSilver) }
+                if (it.rating > 0) add("Rating ${it.rating}" to MutedSilver)
+                if (it.loaded) add("Loaded" to PhosphorGreen)
+            }
+            val gone: Pair<String, () -> Unit>? = sell(it.guid, it.name)?.let { x -> "Sell" to x } ?: remove(it.guid)?.let { x -> "Remove" to x }
+            val merge = it.mergeable && canBuy && it.guid.isNotEmpty()
+            if (tags.isNotEmpty() || gone != null || merge) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                Box(Modifier.weight(1f)) { CardTags(tags) }
+                if (merge) CardAction("Merge", { vm.mergeGear(it.guid) }, accent = Quicksilver)
+                if (gone != null) CardAction(gone.first, gone.second, accent = if (gone.first == "Sell") DrainAmber else CriticalRed)
+            }
+            if (it.children.isNotEmpty()) CardNote("Includes: " + it.children.joinToString(", "))
+            }
+        }
+    }
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { TelemetryStrip(listOf("ARMOR" to armorCount.toString(), "WEAPONS" to g.weapons.size.toString(), "VEHICLES" to g.vehicles.size.toString(), "GEAR" to g.gear.size.toString())) }
         if (armorCount > 0 || g.armorSets.isNotEmpty()) item { GroupHeader("Armor", armorCount, PhosphorGreen) }
@@ -191,30 +215,11 @@ internal fun Gear(g: chummer.core.engine.SheetSections, s: Sheet, vm: AppViewMod
                 }
             }
         }
-        if (g.gear.isNotEmpty()) item { GroupHeader("Gear", g.gear.size, Quicksilver) }
-        items(g.gear) { it ->
-            // Gear comes in dozens, so its cards are compact: the tags and the one action (sell in career, remove in creation) share a line.
-            // Gear with something plugged in, or that takes plug-ins, opens its own sheet when you can change things.
-            val manage = canBuy && it.guid.isNotEmpty() && (it.parts.isNotEmpty() || it.pluggable)
-            ItemCard(Quicksilver, compact = true) {
-                Column(Modifier.fillMaxWidth().then(if (manage) Modifier.clickable { managingGear = it.guid } else Modifier), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                CardTitle(if (it.extra.isBlank()) it.name else "${it.name} (${it.extra})", trailing = if (it.quantity != "1") "x${it.quantity}" else null, hint = if (manage) "MANAGE ›" else null)
-                val tags = buildList {
-                    it.category.takeIf { c -> c.isNotBlank() }?.let { c -> add(c to MutedSilver) }
-                    if (it.rating > 0) add("Rating ${it.rating}" to MutedSilver)
-                    if (it.loaded) add("Loaded" to PhosphorGreen)
-                }
-                val gone: Pair<String, () -> Unit>? = sell(it.guid, it.name)?.let { x -> "Sell" to x } ?: remove(it.guid)?.let { x -> "Remove" to x }
-                val merge = it.mergeable && canBuy && it.guid.isNotEmpty()
-                if (tags.isNotEmpty() || gone != null || merge) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                    Box(Modifier.weight(1f)) { CardTags(tags) }
-                    if (merge) CardAction("Merge", { vm.mergeGear(it.guid) }, accent = Quicksilver)
-                    if (gone != null) CardAction(gone.first, gone.second, accent = if (gone.first == "Sell") DrainAmber else CriticalRed)
-                }
-                if (it.children.isNotEmpty()) CardNote("Includes: " + it.children.joinToString(", "))
-                }
-            }
-        }
+        val (drugs, otherGear) = g.gear.partition { it.category.equals("Drugs", true) }
+        if (otherGear.isNotEmpty()) item { GroupHeader("Gear", otherGear.size, Quicksilver) }
+        items(otherGear) { gearCard(it) }
+        if (drugs.isNotEmpty()) item { GroupHeader("Drugs", drugs.size, Quicksilver) }
+        items(drugs) { gearCard(it) }
         if (armorCount + g.weapons.size + g.vehicles.size + g.gear.size == 0) item { Text("Nothing carried.", color = MutedSilver) }
     }
     if (canBuy) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
