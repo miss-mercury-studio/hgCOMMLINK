@@ -30,6 +30,9 @@ data class CreationReview(val problems: List<String>, val warnings: List<String>
             val tradition = c.root.child("tradition")?.text("name")?.trim().orEmpty()
             if (magic && c.root.text("magician")?.trim().equals("True", true) && tradition.isEmpty()) problems += "No magic tradition has been chosen"
 
+            problems += metagenicProblems(c, settings)
+            problems += attributesAtMaximumProblems(c, settings)
+
             // Nuyen: what the character carries against what the karma-to-nuyen budget gives, and the availability limit.
             val warnings = ArrayList<String>()
             if (c.root.text("adept")?.trim().equals("True", true) && data != null) {
@@ -63,7 +66,7 @@ data class CreationReview(val problems: List<String>, val warnings: List<String>
             return CreationReview(
                 problems, warnings,
                 notChecked = listOf(
-                    "attribute and skill limits per metatype and group", "contact limits", "prototype transhuman and metagenic quality balance",
+                    "skill limits per metatype and group", "contact limits", "prototype transhuman rules",
                     "cyberware capacity", "drone and vehicle rules",
                 ),
             )
@@ -95,4 +98,46 @@ internal fun availabilityProblems(c: CharacterFile, settings: CharacterSettings,
     }
     for (w in c.root.child("cyberwares")?.children("cyberware").orEmpty()) ware(w)
     return out
+}
+
+
+/**
+ * Chummer's metagenic check: with a metagenic limit above 0 (a bonus of the metatype), the karma of the positive and of the negative
+ * metagenic qualities the user chose may each be at most the limit, and the negative must equal the positive or be one less.
+ * [positive] is the sum of the positive ones' karma and [negative] the sum of the negative ones' (written as a positive number).
+ */
+internal fun metagenicProblems(positive: Int, negative: Int, limit: Int): List<String> = buildList {
+    if (limit <= 0) return@buildList
+    if (negative > limit) add("Too many negative Metagenic qualities. Current: $negative Maximum: $limit")
+    if (positive > limit) add("Too many positive Metagenic qualities. Current: $positive Maximum: $limit")
+    if (negative != positive && negative != positive - 1) add("Negative Metagenic Qualities are unbalanced. Current: $negative Expected: ${positive - 1} or $positive")
+}
+
+private fun metagenicProblems(c: CharacterFile, settings: CharacterSettings): List<String> {
+    val set = ImprovementSet(Improvement.parseAll(c.root), isCareer = false)
+    val limit = standardRound(set.valueOf("MetageneticLimit"))
+    if (limit <= 0) return emptyList()
+    // Qualities that come with the metatype or heritage do not count (Chummer's `Quality.ContributeToMetagenicLimit`).
+    val free = setOf("Metatype", "MetatypeRemovable", "MetatypeRemovedAtChargen", "Heritage")
+    var positive = 0
+    var negative = 0
+    for (q in c.root.child("qualities")?.children("quality").orEmpty()) {
+        if (q.text("metagenic")?.trim().equals("True", true) != true) continue
+        if (q.text("qualitysource")?.trim() in free) continue
+        val bp = q.text("bp")?.trim()?.toIntOrNull() ?: 0
+        if (q.text("qualitytype")?.trim().equals("Negative", true)) negative += kotlin.math.abs(bp) else positive += bp
+    }
+    return metagenicProblems(positive, negative, limit)
+}
+
+/** How many standard attributes may be at their metatype maximum in creation (the settings' `maxnumbermaxattributescreate`, 1 by default; 2 where the old "allow second max attribute" is on). */
+internal fun maxAttributesAtMaximum(settings: CharacterSettings): Int =
+    settings.int("maxnumbermaxattributescreate", if (settings.bool("allow2ndmaxattribute")) 2 else 1)
+
+/** Chummer's "N Attribute(s) is/are at their metatype maximum when only M is/are allowed" (standard attributes only). */
+internal fun attributesAtMaximumProblems(c: CharacterFile, settings: CharacterSettings): List<String> {
+    val allowed = maxAttributesAtMaximum(settings)
+    val results = AttributeEngine.forFile(c, settings.toRuleSettings())
+    val atMax = PointsLedger.STANDARD.count { name -> results[name]?.let { it.totalMaximum > 0 && it.value == it.totalMaximum } == true }
+    return if (atMax > allowed) listOf("$atMax Attribute(s) is/are at their metatype maximum when only $allowed is/are allowed.") else emptyList()
 }
