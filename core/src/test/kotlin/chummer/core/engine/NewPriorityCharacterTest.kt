@@ -105,6 +105,20 @@ class NewPriorityCharacterTest {
     }
 
     @Test
+    fun specialAttributePointsSpentBeyondTheAllotmentStopFinishing() {
+        // A file with the allotment plus 2 spent in Edge is over by 2. (Letters as in aSumToTenCharacterCanBeFinished: ten in all.)
+        val choice = PriorityChoice("D", "A", "E", "B", "C", "Mundane", true)
+        val c = NewCharacter.createPriority(data, settings, NewCharacterRequest(name = "T", metatypeId = human()), choice)
+        assertTrue(CreationReview.of(c, settings, data).problems.toString(), CreationReview.of(c, settings, data).canFinish)
+        val total = PointsLedger.of(c, data)!!.special.total
+        val edge = c.root.child("attributes")!!.children("attribute").first { it.text("name")?.trim() == "EDG" }
+        edge.child("base")!!.textContent = (total + 2).toString()
+        val review = CreationReview.of(c, settings, data)
+        assertTrue(review.problems.toString(), "2 over allotted Special Attribute point limit" in review.problems)
+        assertTrue(!review.canFinish)
+    }
+
+    @Test
     fun aSumToTenCharacterCanBeFinished() {
         // Heritage D (1), attributes A (4), skills B (3), resources C (2), talent E (0): ten in all.
         val choice = PriorityChoice("D", "A", "E", "B", "C", "Mundane", true)

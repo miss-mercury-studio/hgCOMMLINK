@@ -199,9 +199,13 @@ private fun KarmaSection(l: chummer.core.engine.KarmaLedger, review: chummer.cor
         Row2("Attributes", (-l.attributes).toString())
         Row2("Skills", (-l.skills).toString())
         Row2("Qualities", (-l.qualities).toString())
-        if (l.nuyen != 0) Row2("Nuyen", (-l.nuyen).toString())
         Row2("  positive / negative", "${l.positiveQualities}/${l.qualityLimit}  ${l.negativeQualities}/${l.qualityLimit}")
-        if (l.contacts != 0) Row2("Contacts", (-l.contacts).toString())
+        // Every other kind of spending the ledger counts, shown when there is any, so the rows add up to what is left.
+        listOf(
+            "Skill groups" to l.skillGroups, "Knowledge" to l.knowledge, "Contacts" to l.contacts, "Spells" to l.spells,
+            "Complex forms" to l.complexForms, "A.I. programs" to l.aiPrograms, "Martial arts" to l.martialArts, "Foci" to l.foci,
+            "Initiation" to l.initiation, "Critter powers" to l.critterPowers, "Nuyen" to l.nuyen,
+        ).forEach { (label, amount) -> if (amount != 0) Row2(label, (-amount).toString()) }
         review?.warnings?.forEach { Text("• $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error) }
         if (review != null) {
             Text(
