@@ -18,6 +18,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 - **Restore characters from a backup zip, from Manage storage in the menu or by opening the zip with the app.**
 
 ### Changed
+- **The Stats tab is reordered and every section can be folded.** Damage and Vitals come first, then Attributes, Limits and Dice pools, with Career (karma, nuyen, the log) and the Portrait below; a character in creation keeps its points, karma and nuyen on top. A folded section still shows its key numbers, and the number prefixes on the section titles are gone.
 - **Weapon mount add-ons are no longer offered as vehicle mods.** Blow-Away Panel, Pop-Out, the Expanded Ammunition Bays and the Ammo Bin belong to a weapon mount, which the app cannot build yet, and some are priced from the mount.
 
 ### Fixed

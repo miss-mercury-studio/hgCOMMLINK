@@ -55,7 +55,7 @@ fun CareerCard(s: Sheet, vm: AppViewModel) {
     var adding by remember { mutableStateOf(false) }
     var showLog by remember { mutableStateOf(false) }
     var undoing by remember { mutableStateOf<ExpenseEntry?>(null) }
-    TerminalCard("Career", tag = "00") {
+    Section("Career", collapsible = true, whenFolded = "Karma ${s.karma}  ¥${s.nuyen.toDoubleOrNull()?.let(::formatNuyen) ?: s.nuyen}") {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TelemetryStrip(listOf("KARMA" to s.karma, "NUYEN" to "¥${s.nuyen.toDoubleOrNull()?.let(::formatNuyen) ?: s.nuyen}"))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -456,7 +456,7 @@ fun BuyWareDialog(bioware: Boolean, vm: AppViewModel, nuyen: String, essence: Do
 /** The creation nuyen budget: karma put into nuyen, what the character carries, and what is left. */
 @Composable
 fun NuyenCard(l: chummer.core.engine.NuyenLedger, vm: AppViewModel) {
-    TerminalCard("Nuyen", tag = "02") {
+    Section("Nuyen", collapsible = true, whenFolded = "¥" + formatNuyen(l.remaining) + " left") {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             TelemetryStrip(
                 listOf("BUDGET" to "¥" + formatNuyen(l.budget), "SPENT" to "¥" + formatNuyen(l.spent), "LEFT" to "¥" + formatNuyen(l.remaining)),
@@ -479,7 +479,7 @@ fun NuyenCard(l: chummer.core.engine.NuyenLedger, vm: AppViewModel) {
 fun androidx.compose.foundation.lazy.LazyListScope.adeptPowerItems(pp: chummer.core.engine.PowerPoints, vm: AppViewModel, onAdd: () -> Unit) {
     item {
         val over = pp.used > pp.total + 0.001
-        TerminalCard("Adept powers", tag = "03", accent = if (over) CriticalRed else PhosphorGreen) {
+        TerminalCard("Adept powers", accent = if (over) CriticalRed else PhosphorGreen) {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 TelemetryStrip(
                     listOf("POINTS" to formatPoints(pp.total), "USED" to formatPoints(pp.used), "LEFT" to formatPoints(pp.left)),

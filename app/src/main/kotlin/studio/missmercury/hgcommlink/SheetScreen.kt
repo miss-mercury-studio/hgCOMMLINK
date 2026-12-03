@@ -204,11 +204,13 @@ internal fun formatEssence(e: Double) = String.format(java.util.Locale.ROOT, "%.
 @Composable
 internal fun Section(
     title: String, collapsible: Boolean = false, startExpanded: Boolean = true, summary: String? = null,
+    /** A short readout shown beside the title only while the card is folded, so the key numbers stay in view. */
+    whenFolded: String? = null,
     content: @Composable () -> Unit,
 ) {
     var expanded by rememberSaveable(title) { mutableStateOf(startExpanded) }
     TerminalCard(
-        title, trailing = summary,
+        title, trailing = if (collapsible && !expanded) whenFolded ?: summary else summary,
         collapsed = if (collapsible) !expanded else null,
         onToggle = if (collapsible) ({ expanded = !expanded }) else null,
     ) { content() }
