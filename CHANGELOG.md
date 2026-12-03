@@ -6,6 +6,8 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-02
+
 ### Added
 - **The Stats tab has a Portrait section, closed until you open it, that shows your character's portrait.**
 - **Characters with a portrait show it in the character list.**
