@@ -119,6 +119,36 @@ class NewPriorityCharacterTest {
     }
 
     @Test
+    fun tooManyAttributesAtTheirMaximumStopFinishing() {
+        val choice = PriorityChoice("D", "A", "E", "B", "C", "Mundane", true)
+        val c = NewCharacter.createPriority(data, settings, NewCharacterRequest(name = "T", metatypeId = human()), choice)
+        val allowed = maxAttributesAtMaximum(settings)
+        val rows = c.root.child("attributes")!!.children("attribute").filter { it.text("name")?.trim() in PointsLedger.STANDARD }
+        fun problem() = attributesAtMaximumProblems(c, settings)
+        assertTrue(problem().toString(), problem().isEmpty())
+        // Bought up to the maximum (the value cannot pass it): the allowed number is fine, one more is not.
+        rows.take(allowed).forEach { it.child("karma")!!.textContent = "20" }
+        assertTrue(problem().toString(), problem().isEmpty())
+        rows[allowed].child("karma")!!.textContent = "20"
+        assertEquals(listOf("${allowed + 1} Attribute(s) is/are at their metatype maximum when only $allowed is/are allowed."), problem())
+        assertTrue(CreationReview.of(c, settings, data).problems.containsAll(problem()))
+    }
+
+    @Test
+    fun metagenicQualitiesMustBalanceWithinTheLimit() {
+        assertEquals(emptyList<String>(), metagenicProblems(positive = 10, negative = 10, limit = 30))
+        assertEquals(emptyList<String>(), metagenicProblems(positive = 10, negative = 9, limit = 30))
+        assertEquals(listOf("Negative Metagenic Qualities are unbalanced. Current: 5 Expected: 9 or 10"), metagenicProblems(10, 5, 30))
+        assertEquals(
+            listOf("Too many positive Metagenic qualities. Current: 35 Maximum: 30", "Negative Metagenic Qualities are unbalanced. Current: 30 Expected: 34 or 35"),
+            metagenicProblems(35, 30, 30),
+        )
+        assertEquals(listOf("Too many negative Metagenic qualities. Current: 31 Maximum: 30"), metagenicProblems(31, 31, 30).take(1))
+        // No limit (not a metagenic metatype): nothing to check.
+        assertEquals(emptyList<String>(), metagenicProblems(10, 0, 0))
+    }
+
+    @Test
     fun aSumToTenCharacterCanBeFinished() {
         // Heritage D (1), attributes A (4), skills B (3), resources C (2), talent E (0): ten in all.
         val choice = PriorityChoice("D", "A", "E", "B", "C", "Mundane", true)
