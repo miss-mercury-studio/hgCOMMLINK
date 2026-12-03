@@ -44,6 +44,11 @@ data class CreationReview(val problems: List<String>, val warnings: List<String>
             }
             // Chummer asks to confirm when free points are left over; they are lost.
             PointsLedger.of(c, data, settings = settings)?.let { p ->
+                // More free points spent than the priorities give stops finishing (Chummer's "over allotted ... point limit"). The app's own
+                // editing falls back to karma when a pool is empty, so this shows up in files from elsewhere.
+                listOf(
+                    "Attribute" to p.attributes, "Special Attribute" to p.special, "Active Skill" to p.skills, "Skill Group" to p.groups,
+                ).forEach { (label, pool) -> if (pool.left < 0) problems += "${-pool.left} over allotted $label point limit" }
                 if (p.attributes.left > 0) warnings += "${p.attributes.left} attribute points unspent"
                 if (p.special.left > 0) warnings += "${p.special.left} special attribute points unspent"
                 if (p.skills.left > 0) warnings += "${p.skills.left} skill points unspent"
