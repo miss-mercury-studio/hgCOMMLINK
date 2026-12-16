@@ -109,8 +109,11 @@ data class Sheet(
         val wareUpgrades: Map<String, WareUpgrade> = emptyMap(),
     )
 
-    data class SpellLine(val guid: String, val name: String, val category: String, val type: String, val range: String, val duration: String, val dv: String, val descriptors: String, val alchemical: Boolean = false)
-    data class MagicLines(val tradition: String, val spells: List<SpellLine>)
+    data class SpellLine(val guid: String, val name: String, val category: String, val type: String, val range: String, val duration: String, val dv: String, val descriptors: String, val alchemical: Boolean = false,
+        /** The dice to cast it (the skill's pool, a matching specialization and spell dice bonuses); null when the skill is off or missing. */
+        val pool: Int? = null, val skill: String = "")
+    /** [drainPool] is the dice to resist drain, from the tradition's attributes ([drainAttributes], for example "WIL + LOG"); null when there is no tradition. */
+    data class MagicLines(val tradition: String, val spells: List<SpellLine>, val drainPool: Int? = null, val drainAttributes: String = "")
     /** A skill group: its own points and karma, what counts toward its members ([rank]), and whether Chummer would lock it ([locked]). */
     data class GroupLine(val name: String, val karma: Int, val base: Int = 0, val baseUnbroken: Boolean = true, val karmaUnbroken: Boolean = true) {
         /** The karma only counts while the group is unbroken, as in Chummer. */
@@ -131,6 +134,28 @@ data class Sheet(
         /** The build methods whose creation screens are supported. */
         private val CREATION_BUILDS = setOf("Karma", "Priority", "SumtoTen")
         private val ORDER = listOf("BOD", "AGI", "REA", "STR", "CHA", "INT", "LOG", "WIL", "EDG", "MAG", "RES", "DEP")
+
+        private fun magicLines(c: CharacterFile, data: GameData, d: DerivedStats, active: List<SkillResult>, set: ImprovementSet): MagicLines {
+            val tradition = c.root.child("tradition")
+            val expression = tradition?.text("drain").orEmpty().trim()
+            val fading = tradition?.text("traditiontype")?.trim() == "RES"
+            val specs = c.skills().filter { !it.isKnowledge }.associate { it.name to it.specializations }
+            val spells = c.root.child("spells")?.children("spell").orEmpty().map {
+                fun t(tag: String) = it.text(tag).orEmpty().trim()
+                val alchemical = it.text("alchemical")?.trim().equals("True", true)
+                val skillName = SpellPools.skillFor(data, t("sourceid"), t("category"), alchemical)
+                SpellLine(
+                    t("guid"), t("name"), t("category"), t("type"), t("range"), t("duration"), t("dv"), t("descriptors"), alchemical,
+                    pool = skillName?.let { n -> SpellPools.pool(active.firstOrNull { s -> s.name == n }, specs[n].orEmpty(), set, t("name"), t("sourceid"), t("category")) },
+                    skill = skillName.orEmpty(),
+                )
+            }
+            return MagicLines(
+                tradition?.text("name")?.trim().orEmpty(), spells,
+                drainPool = if (tradition == null) null else d.drainResistance(expression, fading),
+                drainAttributes = expression.replace("{", "").replace("}", ""),
+            )
+        }
 
         fun build(c: CharacterFile, data: GameData, settings: CharacterSettings): Sheet {
             val rules = settings.toRuleSettings()
@@ -219,16 +244,7 @@ data class Sheet(
                 }.sortedBy { it.name.lowercase() },
                 qualities = qualities(c),
                 review = if (!career && s.buildMethod in CREATION_BUILDS) CreationReview.of(c, settings, data) else null,
-                magic = if (flag(c, "magenabled")) MagicLines(
-                    c.root.child("tradition")?.text("name")?.trim().orEmpty(),
-                    c.root.child("spells")?.children("spell").orEmpty().map {
-                        SpellLine(
-                            it.text("guid").orEmpty().trim(), it.text("name").orEmpty().trim(), it.text("category").orEmpty().trim(),
-                            it.text("type").orEmpty().trim(), it.text("range").orEmpty().trim(), it.text("duration").orEmpty().trim(),
-                            it.text("dv").orEmpty().trim(), it.text("descriptors").orEmpty().trim(), it.text("alchemical")?.trim().equals("True", true),
-                        )
-                    },
-                ) else null,
+                magic = if (flag(c, "magenabled")) magicLines(c, data, d, active, set) else null,
                 movement = Movement.of(c, data, set, attrs)?.full().orEmpty(),
                 powers = if (flag(c, "adept")) PowerPoints.of(c, settings, data) else null,
                 isMagician = flag(c, "magician"),
