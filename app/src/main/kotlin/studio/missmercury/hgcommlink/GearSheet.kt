@@ -29,6 +29,7 @@ internal fun GearSheet(
                 g.rating.takeIf { it > 0 }?.let { "RATING" to it.toString() },
             ), accent = Quicksilver)
 
+            if (g.matrix.isNotBlank()) CardNote(g.matrix)
             GroupHeader("Inside it", g.parts.size, Quicksilver)
             if (g.parts.isEmpty()) CardNote("Nothing plugged in.")
             g.parts.forEach { p ->
@@ -38,6 +39,7 @@ internal fun GearSheet(
                         if (p.rating > 0) add("Rating ${p.rating}" to MutedSilver)
                         if (!p.equipped) add("Off" to DrainAmber)
                     })
+                    if (p.matrix.isNotBlank()) CardNote(p.matrix)
                     val sold = sell(p.guid, p.name)
                     val gone = remove(p.guid)
                     if (p.guid.isNotEmpty()) CardActions {

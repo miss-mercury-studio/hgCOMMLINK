@@ -7,6 +7,34 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ## [Unreleased]
 
 ### Added
+- **The Magic tab shows your drain resistance dice under your tradition, and the dice to cast each spell under the spell.**
+- **The creation review now checks vehicles and drones: it stops you finishing with a vehicle or mod over the availability limit, or more mod slots used than the vehicle has.**
+### Fixed
+- **Infected qualities now give their critter powers, and the bonuses of a few more qualities and items are applied** (extra nuyen, free knowledge skill points, spell and attribute karma costs, availability). Fewer entries say "not applied yet".
+### Added
+- **Copy a character for Roll20 from the character menu, then paste it into the Chummer Import box on the Shadowrun 5e sheet in your Roll20 game.** It carries your attributes, skills, qualities, spells and condition monitors; gear, weapons, armor and vehicles are not included yet.
+- **You can fetter a spirit from its edit sheet: it costs karma (its Force times 3), takes one point off Magic while fettered, only one spirit can be fettered, and the karma entry can be undone.**
+### Changed
+- **A car, bike or other vehicle that is not a drone now counts its mod slots by kind (Powertrain, Protection, Weapons, Body, Electromagnetic, Cosmetic), as Rigger 5 does, and flags any kind that is over its limit.** Drones still show one pool of slots.
+### Added
+- **A finished magician can learn spells and preparations with karma from the Magic tab.**
+
+### Changed
+- **In career, adept powers and A.I. programs can no longer be added, changed or removed for free.** Their controls are hidden until karma costs are built; log the karma on the Overview.
+### Changed
+- **A technomancer in career can compile another sprite after reaching the registered limit; it is added unregistered, and you can register it once there is room.**
+### Fixed
+- **Cyberware suites now come with all their parts: the left and right limbs are installed on the right side, and the Reflex Recorders come with their skills.**
+- **Cyberware and bioware that give a bonus as a pair, such as Cyberfins, Skates and Hand Webbing, now give it once both sides are installed, and lose it when one is removed.**
+### Added
+- **Matrix initiative is now shown.** It is Intuition plus the Data Processing of your active commlink (or an A.I.'s home node), with the dice for cold sim and hot sim, on the Overview next to the astral initiative.
+- **You can export a character sheet as a web page.** Open the character, choose Export sheet (HTML) in the menu, and save or share the page. Open it in a browser to read it or print it to PDF.
+- **Commlinks and cyberdecks on the Gear tab show their Matrix figures.** Device rating, Attack, Sleaze, Data Processing and Firewall appear on the card, and again in the item's sheet and for devices plugged into it.
+- **Weapons show their attack dice pool.** It is your skill's pool plus bonus dice for that weapon or kind of weapon, and +2 when a specialization fits. Wireless and smartlink dice are not counted yet.
+- **Tap initiative, a condition monitor, soak or a limit on the Stats tab to see how it is made up.** The parts are listed one by one with the total at the foot. Armor and dice pools are not covered yet.
+- **Looted items in career.** When you buy gear, a weapon, armor or a vehicle, choose Looted (¥0) to add it for free. It is logged as looted and does not need the nuyen.
+- **The Paragon quality now works: pick a paragon and it is listed on the Qualities tab with its choices, and a mentor spirit has a Mentor's Mask switch.**
+- **A character in creation is now stopped from finishing when cyberware or bioware uses more capacity than the item has, or is at a grade the settings ban, as Chummer does.** The review names the items.
 - **A character in creation is now stopped from finishing when an active skill has more than one specialization, as Chummer does.**
 - **A character in creation is now stopped from finishing when a contact is worth more than 7 points, as Chummer does.** With Friends in High Places, contacts of connection 8 or more may go higher, up to four times Charisma in all.
 - **The Restricted Gear quality now works in creation.** An item over the availability limit can be bought while you have a free slot of a high enough availability, one slot per item and per piece of gear. The buy sheet says when an item uses a slot or cannot be bought.
@@ -14,6 +42,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ### Changed
 - **Opening a character that uses one of Chummer's own settings profiles with custom data (such as Sum-to-Ten Improved or the German data) no longer has a long first wait.** The adjusted game data now comes with the app. The app is a few MB larger.
+- **An A.I. no longer shows a Physical limit taken from Body and Strength.** It shows 0 until it has a vehicle as its home node, as Chummer does.
 - **Tap a cyberware or bioware item to manage it in its own sheet.** Change its grade and rating (creation) or upgrade it (career), see and add its plug-ins (each opens its own sheet), and sell or remove it, all in one place instead of buttons on the card.
 
 ### Fixed
