@@ -166,6 +166,27 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
         return entry.child("allowgear")?.children("gearcategory").orEmpty().map { it.textContent.trim() }.filter { it.isNotEmpty() }.toSet()
     }
 
+    /** What a gear item uses of the item it is fitted in: the number in its capacity's brackets (`[1]`, or the part after the slash in `4/[1]`); none otherwise. */
+    fun gearSlots(capacityText: String): Double =
+        Regex("""\[([0-9.]+)\]\s*$""").find(capacityText.trim())?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
+
+    /** Capacity the gear bought into an item uses. Gear that comes with the item (its parent is the item, as Chummer marks "included in parent") is free. */
+    fun gearCapacityUsed(parentGuid: String): Double =
+        findWare(parentGuid)?.child("gears")?.children("gear").orEmpty().filter { it.text("parentid")?.trim().orEmpty() != parentGuid }.sumOf { gearSlots(it.text("capacity").orEmpty()) }
+
+    /**
+     * Capacity an item has for gear: its own capacity figure (Cybereyes 8). Null when it has none to count (an implanted Cyberdeck's `[4]` is what it
+     * takes of the head, not room for anything), which Chummer treats as no limit.
+     */
+    fun gearCapacity(parentGuid: String): Double? = findWare(parentGuid)?.let { capacityOf(it) }?.takeIf { it > 0 }
+
+    /** Why this gear cannot be fitted into this item beyond its category, or null: it must fit in the capacity left. */
+    fun gearProblem(parentGuid: String, entryId: String): String? {
+        val need = gearSlots(data[entryId]?.element?.child("capacity")?.textContent.orEmpty())
+        val room = gearCapacity(parentGuid) ?: return null
+        return if (gearCapacityUsed(parentGuid) + need > room + 1e-9) "not enough capacity" else null
+    }
+
     /** Add a cyberware or bioware entry at a grade; returns the new item's GUID. [parentGuid] plugs it into another item. */
     fun add(entryId: String, grade: String = "Standard", rating: Int? = null, parentGuid: String? = null, asDefault: Boolean = false): String {
         val entry = data[entryId]?.element ?: error("No cyberware with id $entryId in the game data")

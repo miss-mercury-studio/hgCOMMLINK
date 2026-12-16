@@ -530,9 +530,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     /** The gear an installed ware item holds (a deck in an implanted Cyberdeck), and buying it. */
     fun wareGearOptions(wareGuid: String) = open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).wareGearOptions(wareGuid) }.orEmpty()
+    /** The capacity an installed item has left for gear, or null when it has no limit. */
+    fun wareGearRoom(wareGuid: String) = open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).wareGearRoom(wareGuid) }
     fun buyWareGear(wareGuid: String, id: String, rating: Int?, extra: String = "") {
         var why: String? = null
-        editCareer("Installed", "Cannot install that (nuyen or availability)", { why }) { adv, _ -> why = adv.gearBlockReason(id, rating, 1.0); adv.buyWareGear(wareGuid, id, rating, 1.0, extra) != null }
+        editCareer("Installed", "Cannot install that (nuyen, capacity or availability)", { why }) { adv, _ -> why = adv.wareGearBlockReason(wareGuid, id, rating, 1.0); adv.buyWareGear(wareGuid, id, rating, 1.0, extra) != null }
     }
     fun setGearEquipped(guid: String, equipped: Boolean) = editCareer(null, "Cannot change that") { adv, _ -> adv.setGearEquipped(guid, equipped) }
     /** Save the character's notes (the Life tab). */

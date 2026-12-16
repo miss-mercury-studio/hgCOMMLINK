@@ -106,6 +106,7 @@ internal fun WareSheet(
                         CardTitle(if (p.extra.isBlank()) p.name else "${p.name} (${p.extra})", trailing = if (p.quantity != "1") "x${p.quantity}" else null, bold = true)
                         CardTags(buildList {
                             if (p.rating > 0) add("Rating ${p.rating}" to MutedSilver)
+                            p.matrix.split("  ").filter { it.isNotBlank() }.forEach { add(it to MutedSilver) }
                             if (!p.equipped) add("Off" to DrainAmber)
                         })
                         val sold = sell(p.guid, p.name)

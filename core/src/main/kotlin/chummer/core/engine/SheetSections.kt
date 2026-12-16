@@ -36,7 +36,9 @@ data class SheetSections(
     data class WareLine(val name: String, val grade: String, val rating: Int, val essence: Double, val isBioware: Boolean, val children: List<WareLine>, val guid: String = "", val sourceId: String = "",
         /** Gear held in the item (a deck in an implanted Cyberdeck), and whether it takes more. */
         val gears: List<GearPartLine> = emptyList(), val takesGear: Boolean = false)
-    data class GearPartLine(val guid: String, val name: String, val quantity: String, val rating: Int, val extra: String, val equipped: Boolean = true)
+    data class GearPartLine(val guid: String, val name: String, val quantity: String, val rating: Int, val extra: String, val equipped: Boolean = true,
+        /** A Matrix device's figures, "Device 3  Attack 5  Sleaze 4  Data Processing 3  Firewall 2" (the array is shown in its stored order); empty for other gear. */
+        val matrix: String = "")
     data class GearLine(val name: String, val category: String, val quantity: String, val rating: Int, val children: List<String>, val guid: String = "", val loaded: Boolean = false, val mergeable: Boolean = false,
         /** The plug-ins and included items inside it, and whether more can be plugged in. */
         val parts: List<GearPartLine> = emptyList(), val pluggable: Boolean = false,
@@ -61,6 +63,14 @@ data class SheetSections(
 
     companion object {
         private fun Element.t(tag: String) = text(tag).orEmpty().trim()
+
+        /** The Matrix figures of a deck or commlink: its device rating and its attribute array (Attack, Sleaze, Data Processing, Firewall). */
+        private fun matrixFigures(g: Element): String {
+            val array = g.t("attributearray").split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            val names = listOf("Attack", "Sleaze", "Data Processing", "Firewall")
+            val device = listOfNotNull(g.t("devicerating").takeIf { it.isNotEmpty() && it != "0" }?.let { "Device $it" })
+            return (device + (if (array.size == 4) array.zip(names).map { (v, n) -> "$n $v" } else emptyList())).joinToString("  ")
+        }
 
         /** What is inside an item, for its card: one part by its name and what it is for, several of one kind as "Fake License x8" (the sheet lists them in full). */
         private fun includes(parts: List<Element>): List<String> =
@@ -100,7 +110,9 @@ data class SheetSections(
                 a.name, a.grade.takeIf { it != "None" }.orEmpty(), a.rating,
                 essence.calculatedEss(a, hasParent), a.improvementSource.equals("Bioware", true),
                 a.children.map { ware(it, true) }, a.guid, a.sourceId,
-                gears = wareElement(a.guid)?.child("gears")?.children("gear").orEmpty().map { p -> GearPartLine(p.t("guid"), p.t("name"), p.t("qty").removeSuffix(".0"), p.n("rating"), p.t("extra"), !p.t("equipped").equals("False", true)) },
+                gears = wareElement(a.guid)?.child("gears")?.children("gear").orEmpty().map { p ->
+                    GearPartLine(p.t("guid"), p.t("name"), p.t("qty").removeSuffix(".0"), p.n("rating"), p.t("extra"), !p.t("equipped").equals("False", true), matrixFigures(p))
+                },
                 takesGear = data?.get(a.sourceId)?.element?.child("allowgear")?.children()?.isNotEmpty() == true && a.guid.isNotEmpty(),
             )
             val wares = c.augmentations().map { ware(it, false) }

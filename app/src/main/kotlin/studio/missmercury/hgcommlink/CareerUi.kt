@@ -597,13 +597,14 @@ fun ArmorGearDialog(armorGuid: String, room: Double, vm: AppViewModel, nuyen: St
 @Composable
 fun GearPluginDialog(parentGuid: String, parentName: String, vm: AppViewModel, nuyen: String, inWare: Boolean = false, onDismiss: () -> Unit) {
     val options = remember(parentGuid, inWare) { if (inWare) vm.wareGearOptions(parentGuid) else vm.gearPluginOptions(parentGuid) }
+    val room = if (inWare) vm.wareGearRoom(parentGuid) else null
     val items = remember(options) {
         options.map { o ->
             PickItem(o.id, o.name, listOfNotNull(o.category, o.armorCapacity?.let { "capacity %.0f".format(it) }, o.cost?.let { "¥" + formatNuyen(it) } ?: "price not readable yet").joinToString("  ·  "), o.category, warn = o.cost == null || o.unsupported.isNotEmpty())
         }
     }
     var chosen by remember { mutableStateOf<chummer.core.engine.GearOption?>(null) }
-    PickerSheet(if (inWare) "Fit into $parentName" else "Plug into $parentName", items, onPick = { id -> chosen = options.first { it.id == id } }, note = if (options.isEmpty()) "Nothing fits in this item." else "You have ¥${money(nuyen)}.", keepOpenFor = { true }, onDismiss = onDismiss)
+    PickerSheet(if (inWare) "Fit into $parentName" else "Plug into $parentName", items, onPick = { id -> chosen = options.first { it.id == id } }, note = if (options.isEmpty()) "Nothing fits in this item." else "You have ¥${money(nuyen)}." + (room?.let { "  Room left: ${"%.0f".format(java.util.Locale.ROOT, it)}." } ?: ""), keepOpenFor = { true }, onDismiss = onDismiss)
     chosen?.let { o ->
         val hasRating = o.maxRating > 0
         var rating by remember(o.id) { mutableStateOf(if (hasRating) maxOf(o.minRating, 1).toString() else "") }

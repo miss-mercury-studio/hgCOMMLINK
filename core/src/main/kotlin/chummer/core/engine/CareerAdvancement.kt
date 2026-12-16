@@ -774,7 +774,18 @@ class CareerAdvancement(
         val pack = data as? chummer.core.DataPack ?: return emptyList()
         val allowed = CyberwareEditor(file, data).gearCategories(wareGuid)
         if (allowed.isEmpty()) return emptyList()
-        return GearCatalog.list(pack).filter { it.category in allowed }
+        // Ammunition asks which weapon it is for, which this does not ask yet, so it is not offered.
+        return GearCatalog.list(pack).filter { it.category in allowed && it.ammoCategories.isEmpty() }
+    }
+
+    /** The capacity an installed item has left for gear, or null when it has no limit to count. */
+    fun wareGearRoom(wareGuid: String): Double? = CyberwareEditor(file, data).let { e -> e.gearCapacity(wareGuid)?.let { it - e.gearCapacityUsed(wareGuid) } }
+
+    /** Why gear cannot be fitted into this item right now, in words for a player; null when it can. */
+    fun wareGearBlockReason(wareGuid: String, entryId: String, rating: Int? = null, qty: Double = 1.0): String? {
+        if (wareGearOptions(wareGuid).none { it.id.equals(entryId, true) }) return "That does not fit this item"
+        if (CyberwareEditor(file, data).gearProblem(wareGuid, entryId) != null) return "Not enough capacity left in that item"
+        return gearBlockReason(entryId, rating, qty)
     }
 
     /**
@@ -784,11 +795,12 @@ class CareerAdvancement(
     fun buyWareGear(wareGuid: String, entryId: String, rating: Int? = null, qty: Double = 1.0, extra: String = "", now: LocalDateTime = LocalDateTime.now()): String? {
         if (isAI(file)) return null
         if (wareGearOptions(wareGuid).none { it.id.equals(entryId, true) }) return null
+        if (CyberwareEditor(file, data).gearProblem(wareGuid, entryId) != null) return null
         val cost = gearCost(entryId, rating, qty) ?: return null
         if (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, rating, qty = qty)) return null
         val ware = CyberwareEditor(file, data).findWare(wareGuid) ?: return null
         val container = ware.child("gears") ?: file.doc.createElement("gears").also { ware.appendChild(it) }
-        val guid = GearEditor(file, data, settings).addGear(entryId, rating, qty, extra, into = container, parentId = wareGuid)
+        val guid = GearEditor(file, data, settings).addGear(entryId, rating, qty, extra, into = container)
         charge(cost, "Purchased Gear " + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddGear", guid, qty, now)
         return guid
     }
