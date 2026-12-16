@@ -6,6 +6,9 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Added
+- **Copy a character for Roll20 from the character menu, then paste it into the Chummer Import box on the Shadowrun 5e sheet in your Roll20 game.** It carries your attributes, skills, qualities, spells and condition monitors; gear, weapons, armor and vehicles are not included yet.
+
 ## [0.4.0] - 2026-12-02
 
 ### Added

@@ -117,7 +117,8 @@ data class Sheet(
         val guid: String, val name: String, val type: String, val points: Int, val karma: Int,
         val native: Boolean, val rating: Int, val pool: Int,
     )
-    data class AttributeLine(val name: String, val total: Int, val maximum: Int)
+    /** [value] is the attribute before bonuses from ware, magic and gear (Chummer's `Value`); [total] includes them. */
+    data class AttributeLine(val name: String, val total: Int, val maximum: Int, val value: Int = total)
     data class Limits(val physical: Int, val mental: Int, val social: Int, val astral: Int)
     data class ArmorLines(val general: Int, val encumbrance: Int, val byType: List<Pair<String, Int>>)
     data class QualityLine(val guid: String, val name: String, val positive: Boolean, val extra: String)
@@ -171,7 +172,7 @@ data class Sheet(
             val shown = ORDER.mapNotNull { n ->
                 val a = attrs[n] ?: return@mapNotNull null
                 if ((n == "MAG" && !magic) || (n == "RES" && !resonance) || (n == "DEP" && !flag(c, "depenabled"))) return@mapNotNull null
-                AttributeLine(n, a.totalValue, a.totalMaximum)
+                AttributeLine(n, a.totalValue, a.totalMaximum, a.value)
             }
             val res = d.resistances()
             return Sheet(
