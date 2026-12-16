@@ -242,8 +242,23 @@ data class Sheet(
                 spirits = if (flag(c, "magenabled")) SpiritEditor(c, data, settings).let { e -> SpiritSection(e.spirits(), e.maxLevel(), e.registeredLimit(), e.spirits().count { it.bound && e.countsFor(it.name) }) } else null,
                 initiation = if (career && !flag(c, "initiationdisabled") && (flag(c, "magenabled") || flag(c, "resenabled"))) InitiationEditor(c, data, settings).section() else null,
                 complexForms = if (flag(c, "resenabled")) ComplexForms.section(c, data, settings, settings.karmaCost["karmanewcomplexform"] ?: 4) else null,
-                sections = SheetSections.read(c, WeaponEngine(c.root, set, str, d.limitPhysical).all(), essenceEngine, data),
+                sections = SheetSections.read(c, WeaponEngine(c.root, set, str, d.limitPhysical, skills = weaponSkills(c, set, skills)).all(), essenceEngine, data),
             )
+        }
+
+        /** The active skills a weapon dice pool can draw on, by name (an exotic skill by "Name (kind)"), with their specializations. */
+        private fun weaponSkills(c: CharacterFile, set: ImprovementSet, all: List<Pair<SkillEngine.Raw, SkillResult>>): Map<String, WeaponSkill> {
+            val rows = c.skills()
+            val elements = c.root.child("newskills")?.let { it.child("skills")?.children("skill").orEmpty() + it.child("knoskills")?.children("skill").orEmpty() }.orEmpty()
+            val out = HashMap<String, WeaponSkill>()
+            all.forEachIndexed { i, (raw, r) ->
+                if (raw.isKnowledge || !r.enabled) return@forEachIndexed
+                val specific = elements.getOrNull(i)?.text("specific")?.trim().orEmpty()
+                val exotic = raw.name.startsWith("Exotic ")
+                val key = if (exotic && specific.isNotEmpty()) "${raw.name} ($specific)" else raw.name
+                out[key] = WeaponSkill(r.pool, rows.getOrNull(i)?.specializations.orEmpty(), set.matching("DisableSpecializationEffects", raw.name).isNotEmpty(), exotic)
+            }
+            return out
         }
 
         private fun careerLines(c: CharacterFile, data: GameData, settings: CharacterSettings, attributes: List<String>): CareerLines {
