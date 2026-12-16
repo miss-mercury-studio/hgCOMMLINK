@@ -788,4 +788,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         message = "Could not share: ${e.message}"
         null
     }
+
+    /** Menu, Export sheet: the open character's sheet as an HTML page to share or save (a browser can print it to PDF). */
+    fun sheetHtmlIntent(file: StoredFile, sheet: chummer.core.engine.Sheet) = try {
+        repo.sheetHtmlIntent(file.name, chummer.core.engine.SheetHtml.render(sheet))
+    } catch (e: Exception) {
+        message = "Could not export: ${e.message}"
+        null
+    }
 }

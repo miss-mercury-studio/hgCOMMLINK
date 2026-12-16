@@ -192,7 +192,7 @@ Approach: creation edits a character document (the same DOM we read) and every c
 - [ ] Vehicles and drones, matrix, contacts, lifestyles
 - [ ] House-rule `customdata`
 - [ ] Data-pack updates without an app release
-- [ ] Sheet export as HTML or PDF
+- [~] Sheet export as HTML or PDF: HTML done (`SheetHtml`, menu Export sheet; a browser prints it to PDF); a native PDF is not built, and the phone share has not been checked
 - [ ] SumtoTen and LifeModule build methods (optional)
 
 ## Outstanding items
