@@ -32,6 +32,7 @@ data class CreationReview(val problems: List<String>, val warnings: List<String>
 
             problems += metagenicProblems(c, settings)
             problems += attributesAtMaximumProblems(c, settings)
+            problems += highContactProblems(c, settings)
 
             // Nuyen: what the character carries against what the karma-to-nuyen budget gives, and the availability limit.
             val warnings = ArrayList<String>()
@@ -66,7 +67,7 @@ data class CreationReview(val problems: List<String>, val warnings: List<String>
             return CreationReview(
                 problems, warnings,
                 notChecked = listOf(
-                    "skill limits per metatype and group", "contact limits", "prototype transhuman rules",
+                    "skill limits per metatype and group", "prototype transhuman rules",
                     "cyberware capacity", "drone and vehicle rules",
                 ),
             )
@@ -140,4 +141,43 @@ internal fun attributesAtMaximumProblems(c: CharacterFile, settings: CharacterSe
     val results = AttributeEngine.forFile(c, settings.toRuleSettings())
     val atMax = PointsLedger.STANDARD.count { name -> results[name]?.let { it.totalMaximum > 0 && it.value == it.totalMaximum } == true }
     return if (atMax > allowed) listOf("$atMax Attribute(s) is/are at their metatype maximum when only $allowed is/are allowed.") else emptyList()
+}
+
+
+/** Chummer's message when a contact is worth too much at character generation. */
+internal const val HIGH_CONTACT = "You cannot have a contact worth more than 7 points at character generation."
+
+/**
+ * Chummer's contact limit (`CheckCharacterValidity`): no contact may be worth more than 7 points. With Friends in High Places a contact
+ * of connection 8 or more may, but the points of all such contacts above 7 may not add up to more than 4 x Charisma, and a contact of
+ * connection under 8 still may not pass 7. [contacts] is each contact's connection and its points; [cha] is the Charisma value.
+ */
+internal fun highContactProblems(contacts: List<Pair<Int, Int>>, friendsInHighPlaces: Boolean, cha: Int): List<String> {
+    val bad = if (friendsInHighPlaces) {
+        contacts.any { (connection, points) -> connection < 8 && points > 7 } ||
+            contacts.filter { (connection, points) -> connection >= 8 && points > 7 }.sumOf { it.second } > 4 * cha
+    } else contacts.any { it.second > 7 }
+    return if (bad) listOf(HIGH_CONTACT) else emptyList()
+}
+
+private fun highContactProblems(c: CharacterFile, settings: CharacterSettings): List<String> {
+    val rows = c.root.child("contacts")?.children("contact").orEmpty()
+    if (rows.isEmpty()) return emptyList()
+    val set = ImprovementSet(Improvement.parseAll(c.root), isCareer = false)
+    val discount = standardRound(set.valueOf("ContactKarmaDiscount"))
+    val minimum = 2 + standardRound(set.valueOf("ContactKarmaMinimum"))
+    val contacts = rows.map { e ->
+        val connection = e.text("connection")?.trim()?.toIntOrNull() ?: 0
+        // Chummer's `Contact.ContactPoints`: free contacts cost nothing; every kind of contact is checked.
+        val points = if (e.text("free")?.trim().equals("True", true)) 0 else {
+            var v = connection + (e.text("loyalty")?.trim()?.toIntOrNull() ?: 0) + discount
+            if (e.text("family")?.trim().equals("True", true)) v++
+            if (e.text("blackmail")?.trim().equals("True", true)) v += 2
+            maxOf(v, minimum)
+        }
+        connection to points
+    }
+    val friends = Improvement.parseAll(c.root).any { it.type == "FriendsInHighPlaces" }
+    val cha = if (friends) AttributeEngine.forFile(c, settings.toRuleSettings())["CHA"]?.value ?: 0 else 0
+    return highContactProblems(contacts, friends, cha)
 }
