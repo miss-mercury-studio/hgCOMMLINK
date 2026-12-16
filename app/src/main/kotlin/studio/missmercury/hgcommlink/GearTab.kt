@@ -135,6 +135,7 @@ internal fun Gear(g: chummer.core.engine.SheetSections, s: Sheet, vm: AppViewMod
                 if (merge) CardAction("Merge", { vm.mergeGear(it.guid) }, accent = Quicksilver)
                 if (gone != null) CardAction(gone.first, gone.second, accent = if (gone.first == "Sell") DrainAmber else CriticalRed)
             }
+            if (it.matrix.isNotBlank()) CardNote(it.matrix)
             if (it.children.isNotEmpty()) CardNote("Includes: " + it.children.joinToString(", "))
             }
         }
@@ -190,6 +191,7 @@ internal fun Gear(g: chummer.core.engine.SheetSections, s: Sheet, vm: AppViewMod
                         listOfNotNull(
                             w.category.takeIf { it.isNotBlank() }, w.mode.takeIf { it.isNotBlank() && it != "0" }, w.ammo.takeIf { it.isNotBlank() && it != "0" }?.let { "ammo $it" },
                             w.reach.takeIf { w.type.equals("Melee", true) && it.isNotBlank() }?.let { "reach $it" }, w.accuracy.takeIf { it.isNotBlank() }?.let { "acc $it" },
+                            w.pool?.let { "pool $it" },
                             "RC ${w.rc}", w.conceal.takeIf { it != "0" }?.let { "conceal $it" },
                         ).filter { it.isNotBlank() }.forEach { add(it to MutedSilver) }
                     })
@@ -233,7 +235,7 @@ internal fun Gear(g: chummer.core.engine.SheetSections, s: Sheet, vm: AppViewMod
         TerminalButton("+ Vehicle or drone", { buying = "vehicle" }, Modifier.fillMaxWidth())
     }
     }
-    buying?.let { BuyGearDialog(it, vm, s.nuyen) { buying = null } }
+    buying?.let { BuyGearDialog(it, vm, s.nuyen, inCareer = s.career != null) { buying = null } }
     modding?.let { guid -> VehicleModDialog(guid, vm, s.nuyen) { modding = null } }
     gearingVehicle?.let { guid -> BuyGearDialog("gear", vm, s.nuyen, vehicleGuid = guid) { gearingVehicle = null } }
     warePart?.let { guid ->
