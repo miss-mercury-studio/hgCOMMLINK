@@ -55,6 +55,7 @@ internal fun Magic(s: Sheet, vm: AppViewModel) {
                     Text(m.tradition.ifEmpty { "None chosen yet" }, Modifier.weight(1f), fontWeight = FontWeight.Bold)
                     if (creation) TextButton(onClick = { choosingTradition = true }) { Text(if (m.tradition.isEmpty()) "Choose" else "Change") }
                 }
+                m.drainPool?.let { Small("Drain resistance  $it dice" + if (m.drainAttributes.isNotBlank()) "  (${m.drainAttributes})" else "") }
             }
         }
         if (showMagician) item {
@@ -68,6 +69,7 @@ internal fun Magic(s: Sheet, vm: AppViewModel) {
                 Column(Modifier.weight(1f)) {
                     Text(sp.name, fontWeight = FontWeight.Bold)
                     Small(listOfNotNull(if (sp.alchemical) "PREPARATION" else null, sp.category, "type ${sp.type}", sp.range, "duration ${sp.duration}", "drain ${sp.dv}").filter { it.isNotBlank() }.joinToString("  ·  "))
+                    sp.pool?.let { Small("Cast with ${sp.skill}: $it dice") }
                     Small(sp.descriptors)
                 }
                 if (creation) StepButton("×", 36) { vm.removeSpell(sp.guid) }

@@ -6,6 +6,9 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Added
+- **The Magic tab shows your drain resistance dice under your tradition, and the dice to cast each spell under the spell.**
+
 ## [0.4.0] - 2026-12-02
 
 ### Added

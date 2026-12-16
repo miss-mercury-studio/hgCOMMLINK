@@ -99,6 +99,20 @@ class DerivedStats(
         attrs.sumOf { attr(it) } + standardRound(types.sumOf { improvements.valueOf(it) })
 
     /**
+     * The dice a magician rolls to resist drain (a technomancer, fading): the tradition's attribute expression, such as
+     * `{WIL} + {LOG}`, plus the drain (fading) resistance improvements (`Tradition.DrainValue`). Null when the
+     * expression is empty or is not plain arithmetic over the character's attributes.
+     */
+    fun drainResistance(expression: String, fading: Boolean = false): Int? {
+        if (expression.isBlank()) return null
+        val vars = attributes.mapValues { it.value.totalValue.toDouble() }
+        // Older files write the attributes without braces ("WIL + LOG"); Chummer adds them on load.
+        val text = if ('{' in expression) expression else expression.replace(Regex("""\b(MAGAdept|BOD|AGI|REA|STR|CHA|INT|LOG|WIL|EDG|MAG|RES|ESS|DEP)\b"""), "{$1}")
+        val base = chummer.core.Expr.evalOrNull(text, vars) ?: return null
+        return standardRound(base + improvements.valueOf(if (fading) "FadingResistance" else "DrainResistance"))
+    }
+
+    /**
      * Resistance pools by their name in Chummer's print output. Each is the listed attributes plus the
      * improvements of the listed types. Spell defences also take the general "SpellResistance" improvement.
      * Immunity to toxins and pathogens is not handled yet.
