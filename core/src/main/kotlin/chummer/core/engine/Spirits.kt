@@ -42,6 +42,46 @@ class SpiritEditor(file: CharacterFile, data: GameData, settings: CharacterSetti
         settings.evaluate("boundspiritexpression", mapOf("CHA" to attribute("CHA").toDouble(), "LOG" to attribute("LOG").toDouble()), "{CHA}"),
     )
 
+    /** The karma a spirit of this force costs to fetter once the character is created (`karmaspiritfettering` per force, 3 by default). */
+    fun fetteringCost(force: Int) = force * (settings.karmaCost["karmaspiritfettering"] ?: 3)
+
+    /**
+     * Fetter a spirit or set it free (Chummer's `Spirit.Fettered`). Only one spirit may be fettered at a time. Fettering takes one point
+     * off Magic (an `Attribute` improvement from the `SpiritFettering` source, removed when no spirit is fettered). Freeing a spirit is
+     * refused in career when it is unbound, still owes services, and another such spirit exists. The karma price is charged by
+     * [CareerAdvancement.fetterSpirit]; this only changes the character. False when nothing was changed.
+     */
+    fun setFettered(guid: String, fettered: Boolean): Boolean {
+        val s = root.child("spirits")?.children("spirit")?.firstOrNull { it.text("guid")?.trim().equals(guid, true) && it.text("type")?.trim() == "Spirit" } ?: return false
+        val now = s.text("fettered")?.trim().equals("True", true)
+        if (now == fettered) return false
+        val all = root.child("spirits")?.children("spirit").orEmpty().filter { it.text("type")?.trim() == "Spirit" }
+        fun isTrue(e: org.w3c.dom.Element, tag: String) = e.text(tag)?.trim().equals("True", true)
+        if (fettered) {
+            if (all.any { isTrue(it, "fettered") }) return false
+        } else if (created && !isTrue(s, "bound") && (s.text("services")?.trim()?.toIntOrNull() ?: 0) > 0 &&
+            all.any { it !== s && !isTrue(it, "bound") && !isTrue(it, "fettered") && (it.text("services")?.trim()?.toIntOrNull() ?: 0) > 0 }
+        ) return false
+        s.child("fettered")?.textContent = if (fettered) "True" else "False"
+        val list = root.child("improvements") ?: file.doc.createElement("improvements").also { root.appendChild(it) }
+        if (fettered) {
+            val imp = Improvement(
+                type = "Attribute", source = "SpiritFettering", improvedName = "MAG", sourceName = "", uniqueName = "", value = 0.0, augmented = -1.0,
+                minimum = 0.0, maximum = 0.0, augmentedMaximum = 0.0, rating = 1.0, addToRating = false, enabled = true, custom = false, condition = "",
+            )
+            list.appendChild(ImprovementWriter.toElement(file.doc, imp))
+        } else {
+            for (i in list.children("improvement")) if (i.text("improvementsource")?.trim() == "SpiritFettering") list.removeChild(i)
+        }
+        return true
+    }
+
+    /** Removing a fettered spirit also takes back the Magic it cost. */
+    override fun remove(guid: String): Boolean {
+        if (sprites().any { it.guid.equals(guid, true) && it.fettered }) setFettered(guid, false)
+        return super.remove(guid)
+    }
+
     fun spirits() = sprites()
     fun countsFor(name: String) = countsAgainst(name)
 }

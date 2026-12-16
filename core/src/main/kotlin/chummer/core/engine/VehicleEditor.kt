@@ -425,6 +425,30 @@ object VehicleFormula {
     }
 }
 
+/** Slots used and in all for one of Rigger 5's six mod categories on a vehicle that is not a drone. */
+data class CategorySlots(val category: String, val used: Int, val total: Int) { val over get() = used > total }
+
+/** Rigger 5's per-category mod slot limits, as Chummer's `Vehicle.CalcCategoryAvail` counts them. */
+object VehicleSlotLimits {
+    /** The six mod categories, in Chummer's order, with the vehicle tag that adds (or, below zero, takes away) slots in each. */
+    private val categories = listOf(
+        "Powertrain" to "powertrainmodslots", "Protection" to "protectionmodslots", "Weapons" to "weaponmodslots",
+        "Body" to "bodymodslots", "Electromagnetic" to "electromagneticmodslots", "Cosmetic" to "cosmeticmodslots",
+    )
+
+    /**
+     * Each category's slots used by the mods added to [vehicle] (not the ones it came with, not ones switched off) against its total, which is
+     * the vehicle's Body ([body], with fitted mods applied when the caller has worked that out) plus the category's own addition.
+     * A mod with no category (or a model-specific one) uses no category's slots.
+     */
+    fun of(vehicle: Element, body: Int = VehicleFormula.figure(vehicle, "body").toInt()): List<CategorySlots> = categories.map { (name, tag) ->
+        val used = vehicle.child("mods")?.children("mod").orEmpty().filter {
+            !it.text("included")?.trim().equals("True", true) && !it.text("equipped")?.trim().equals("False", true) && it.text("category")?.trim().equals(name, true)
+        }.sumOf { VehicleFormula.slots(it.text("slots").orEmpty(), it.text("rating")?.trim()?.toIntOrNull() ?: 0, vehicle) ?: 0 }
+        CategorySlots(name, used, body + (vehicle.text(tag)?.trim()?.toIntOrNull() ?: 0))
+    }
+}
+
 object VehicleCatalog {
     fun vehicles(data: DataPack): List<ItemOption> =
         data.byId.entries.filter { it.value.file == "vehicles.xml" && it.value.element.tagName == "vehicle" }.map { (id, e) ->

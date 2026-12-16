@@ -37,11 +37,15 @@ interface BonusObjects {
     /** Gear named in a bonus; free unless [fullCost]. [parentGuid] is a gear item this one is added under. [sourceGuid] is the item that grants it. */
     fun addGear(sourceGuid: String, name: String, category: String, rating: Int, qty: Double, fullCost: Boolean, parentGuid: String?): String?
     fun addMentorSpirit(name: String): MentorRef?
+    /** A paragon (paragons.xml) added the same way as a mentor spirit; null when the paragon is unknown. */
+    fun addParagon(name: String): MentorRef? = null
     /** An adept power added with no levels of its own (free levels follow); null when the character is not an adept or the power is unknown. */
     fun addPower(name: String): PowerRef?
     fun addContact(loyalty: Int, connection: Int, group: Boolean, readOnly: Boolean): String?
     /** A melee weapon the bonus gives (a bite, claws): the `naturalweapon` node and the source it comes from; the new weapon's GUID. */
     fun addNaturalWeapon(node: Element, sourceName: String): String? = null
+    /** A critter power a bonus gives for free (not counted towards a limit); the new power's GUID, or null when it is unknown or already there. */
+    fun addCritterPower(name: String, rating: Int, extra: String): String? = null
 }
 
 /** The improvements a `<bonus>` node produces, and the child nodes no handler exists for yet. */
@@ -281,6 +285,33 @@ object BonusHandlers {
             }
         }
 
+        // Money, free knowledge skill points, availability and spell karma cost: one number each.
+        put("nuyenamt") { node, ctx, unique, out ->
+            value(node.textContent, ctx.rating)?.let { out += improvement(ctx, "Nuyen", unique, it, node.attr("condition").orEmpty()) }
+        }
+        put("knowledgeskillpoints") { node, ctx, unique, out ->
+            value(node.textContent, ctx.rating)?.let { out += improvement(ctx, "FreeKnowledgeSkills", unique, it) }
+        }
+        put("availability") { node, ctx, unique, out ->
+            value(node.textContent, ctx.rating)?.let { out += improvement(ctx, "Availability", unique, it, node.attr("id").orEmpty(), condition = node.attr("condition").orEmpty()) }
+        }
+        put("newspellkarmacost") { node, ctx, unique, out ->
+            value(node.textContent, ctx.rating)?.let { out += improvement(ctx, "NewSpellKarmaCost", unique, it, node.attr("type").orEmpty(), condition = node.attr("condition").orEmpty()) }
+        }
+        put("weaponaccuracy") { node, ctx, unique, out ->
+            out += improvement(ctx, "WeaponAccuracy", unique, value(node.t("value"), ctx.rating) ?: 0.0, node.t("name").orEmpty())
+        }
+
+        // Critter powers the item gives (an Infected quality): each is added to the character and tied to the item by a CritterPower improvement.
+        put("critterpowers") { node, ctx, unique, out ->
+            val objects = ctx.objects ?: return@put
+            for (p in node.children("power")) {
+                val rating = p.attr("rating")?.let { intValue(it, ctx.rating)?.toInt() } ?: 0
+                val guid = objects.addCritterPower(p.textContent.trim(), rating, p.attr("select").orEmpty()) ?: continue
+                out += improvement(ctx, "CritterPower", unique, 0.0, guid)
+            }
+        }
+
         put("restrictedgear") { node, ctx, unique, out ->
             // The availability limit is the value and the number of items the rating; old files held the limit as plain text.
             var limit = node.t("availability")
@@ -326,7 +357,8 @@ object BonusHandlers {
             "skillcategorykarmacostmultiplier" to "SkillCategoryKarmaCostMultiplier",
             "activeskillkarmacost" to "ActiveSkillKarmaCost", "knowledgeskillkarmacost" to "KnowledgeSkillKarmaCost",
             "skillgroupkarmacost" to "SkillGroupKarmaCost", "skillgroupcategorykarmacost" to "SkillGroupCategoryKarmaCost",
-            "skillgroupcategorykarmacostmultiplier" to "SkillGroupCategoryKarmaCostMultiplier")) put(t.first, costModifier(t.second))
+            "skillgroupcategorykarmacostmultiplier" to "SkillGroupCategoryKarmaCostMultiplier",
+            "attributekarmacost" to "AttributeKarmaCost", "knowledgeskillkarmacostmin" to "KnowledgeSkillKarmaCostMinimum")) put(t.first, costModifier(t.second))
 
         // A drug's positive effect on an attribute category: the value is also kept as the augmented value.
         put("drugpositiveattributemodifier") { node, ctx, unique, out ->
@@ -445,6 +477,14 @@ object BonusHandlers {
             if (ctx.choice.isEmpty()) return@put
             val mentor = objects.addMentorSpirit(ctx.choice) ?: return@put
             out += improvement(ctx, "MentorSpirit", mentor.id, 0.0, mentor.guid)
+        }
+
+        // A paragon the user picks: kept like a mentor spirit, with the marker improvement typed Paragon.
+        put("selectparagon") { _, ctx, _, out ->
+            val objects = ctx.objects ?: return@put
+            if (ctx.choice.isEmpty()) return@put
+            val paragon = objects.addParagon(ctx.choice) ?: return@put
+            out += improvement(ctx, "Paragon", paragon.id, 0.0, paragon.guid)
         }
 
         // Adept powers the item gives for free: the user picks one for each `selectpower` node (the choice lists them in order, "A, B").
