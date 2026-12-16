@@ -160,7 +160,7 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
     }
 
     /** Add a cyberware or bioware entry at a grade; returns the new item's GUID. [parentGuid] plugs it into another item. */
-    fun add(entryId: String, grade: String = "Standard", rating: Int? = null, parentGuid: String? = null, asDefault: Boolean = false): String {
+    fun add(entryId: String, grade: String = "Standard", rating: Int? = null, parentGuid: String? = null, asDefault: Boolean = false, forced: String = ""): String {
         val entry = data[entryId]?.element ?: error("No cyberware with id $entryId in the game data")
         require(entry.tagName == "cyberware" || entry.tagName == "bioware") { "Not cyberware or bioware" }
         val parent = parentGuid?.let { findWare(it) ?: error("No installed item with that GUID") }
@@ -169,16 +169,16 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
         fun d(tag: String) = entry.child(tag)?.textContent?.trim().orEmpty()
         val bio = isBio(entry)
         val guid = UUID.randomUUID().toString()
-        val forced = d("forcegrade")
-        val usedGrade = if (parent != null) parent.text("grade")?.trim().orEmpty().ifEmpty { grade } else if (forced.isNotEmpty()) forced else grade
+        val forcedGrade = d("forcegrade")
+        val usedGrade = if (parent != null) parent.text("grade")?.trim().orEmpty().ifEmpty { grade } else if (forcedGrade.isNotEmpty()) forcedGrade else grade
         val chosen = ratingFor(entry, rating, parent)
-        val g = wareElement(entryId, entry, guid, usedGrade, chosen, range(entry, parent).second > 0, asDefault, parentGuid)
+        val g = wareElement(entryId, entry, guid, usedGrade, chosen, range(entry, parent).second > 0, asDefault, parentGuid, forced)
         val list = if (parent != null) (parent.child("children") ?: el("children").also { parent.appendChild(it) })
         else (root.child("cyberwares") ?: el("cyberwares").also { root.appendChild(it) })
         g.appendChild(el("sortorder", list.children("cyberware").size.toString()))
         list.appendChild(g)
 
-        applyBonus(entry, guid, chosen)
+        applyBonus(entry, guid, chosen, forced)
 
         // Gear the data lists comes with the item; subsystems come installed as plug-ins.
         val gearNodes = entry.child("gears")?.children("usegear").orEmpty()
@@ -188,9 +188,10 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
             val ge = GearEditor(file, data)
             for (u in gearNodes) ge.addUseGear(u, container, guid)
         }
-        for (sub in entry.child("subsystems")?.children("cyberware").orEmpty()) {
-            val subId = findNamed(entry.tagName, sub.text("name")?.trim().orEmpty()) ?: continue
-            add(subId, usedGrade, sub.text("rating")?.trim()?.toIntOrNull(), parentGuid = guid, asDefault = true)
+        for (sub in entry.child("subsystems")?.children().orEmpty().filter { it.tagName == "cyberware" || it.tagName == "bioware" }) {
+            val subId = findNamed(sub.tagName, sub.text("name")?.trim().orEmpty()) ?: continue
+            // A part the data fixes the choice for (Left or Right, a skill) is installed with that choice made.
+            add(subId, usedGrade, sub.text("rating")?.trim()?.toIntOrNull(), parentGuid = guid, asDefault = true, forced = sub.text("forced")?.trim().orEmpty())
         }
         return guid
     }
@@ -199,21 +200,21 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
      * The saved element for one cyberware entry at a grade and rating, in the layout Chummer writes, not yet placed anywhere (the caller appends it and
      * adds its `sortorder`). [hasRange] is whether the entry has a rating range here; [asDefault] marks an item that comes free with its parent.
      */
-    internal fun wareElement(entryId: String, entry: Element, guid: String, usedGrade: String, chosen: Int, hasRange: Boolean, asDefault: Boolean, parentGuid: String?): Element {
+    internal fun wareElement(entryId: String, entry: Element, guid: String, usedGrade: String, chosen: Int, hasRange: Boolean, asDefault: Boolean, parentGuid: String?, forced: String = ""): Element {
         fun d(tag: String) = entry.child(tag)?.textContent?.trim().orEmpty()
         val bio = isBio(entry)
-        val forced = d("forcegrade")
+        val forcedGrade = d("forcegrade")
         val g = el("cyberware")
         fun add(tag: String, text: String? = null) = g.appendChild(el(tag, text))
         fun flag(tag: String) = if (d(tag).equals("True", true)) "True" else "False"
         add("guid", guid); add("sourceid", entryId.lowercase()); add("name", d("name")); add("category", d("category"))
         add("limbslot", d("limbslot")); add("limbslotcount", d("limbslotcount").ifEmpty { "1" }); add("inheritattributes", "False")
         add("ess", d("ess")); add("capacity", d("capacity")); add("avail", d("avail")); add("cost", if (asDefault) "0" else d("cost")); add("weight", d("weight")); add("source", d("source")); add("page", d("page"))
-        add("parentid", if (asDefault) parentGuid else ""); add("hasmodularmount", d("hasmodularmount")); add("plugsintomodularmount", d("plugsintomodularmount")); add("blocksmounts", d("blocksmounts")); add("forced")
+        add("parentid", if (asDefault) parentGuid else ""); add("hasmodularmount", d("hasmodularmount")); add("plugsintomodularmount", d("plugsintomodularmount")); add("blocksmounts", d("blocksmounts")); add("forced", forced)
         add("rating", chosen.toString()); add("minagility", d("minagility").ifEmpty { "3" }); add("minstrength", d("minstrength").ifEmpty { "3" })
         add("minrating", savedLimit(d("minrating"))); add("maxrating", if (hasRange) savedLimit(d("rating")) else ""); add("ratinglabel", "String_Rating"); add("subsystems", d("subsystems"))
-        add("wirelesson", "False"); add("grade", usedGrade); add("location"); add("extra"); add("suite", "False"); add("stolen", "False")
-        add("essdiscount", "0"); add("extraessadditivemultiplier", "0"); add("extraessmultiplicativemultiplier", "1"); add("forcegrade", forced)
+        add("wirelesson", "False"); add("grade", usedGrade); add("location"); add("extra", forced); add("suite", "False"); add("stolen", "False")
+        add("essdiscount", "0"); add("extraessadditivemultiplier", "0"); add("extraessmultiplicativemultiplier", "1"); add("forcegrade", forcedGrade)
         add("matrixcmfilled", "0"); add("matrixcmbonus", "0"); add("prototypetranshuman", "False")
         for (tag in listOf("bonus", "pairbonus", "wirelessbonus", "wirelesspairbonus")) {
             val node = entry.child(tag)
@@ -233,11 +234,11 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
     }
 
     /** Write the improvements an item's bonus grants at [rating]. */
-    private fun applyBonus(entry: Element, guid: String, rating: Int) {
+    private fun applyBonus(entry: Element, guid: String, rating: Int, choice: String = "") {
         val bonus = entry.child("bonus")
         if (bonus == null || bonus.children().isEmpty()) return
         val bio = isBio(entry)
-        val result = BonusHandlers.apply(bonus, BonusContext(if (bio) "Bioware" else "Cyberware", guid, maxOf(rating, 1), "", entry.child("name")?.textContent?.trim().orEmpty(), objects = EditorObjects(file, data)))
+        val result = BonusHandlers.apply(bonus, BonusContext(if (bio) "Bioware" else "Cyberware", guid, maxOf(rating, 1), choice, entry.child("name")?.textContent?.trim().orEmpty(), objects = EditorObjects(file, data)))
         val imps = root.child("improvements") ?: el("improvements").also { root.appendChild(it) }
         for (imp in result.improvements) imps.appendChild(ImprovementWriter.toElement(doc, imp))
     }
@@ -252,7 +253,7 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
         item.child("rating")?.textContent = rating.toString()
         val imps = root.child("improvements")
         if (imps != null) for (i in imps.children("improvement").filter { it.text("sourcename")?.trim().equals(guid, true) }) imps.removeChild(i)
-        applyBonus(entry, guid, rating)
+        applyBonus(entry, guid, rating, item.text("forced")?.trim().orEmpty())
         return true
     }
 

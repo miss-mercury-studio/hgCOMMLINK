@@ -6,6 +6,9 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Fixed
+- **Cyberware suites now come with all their parts: the left and right limbs are installed on the right side, and the Reflex Recorders come with their skills.**
+
 ## [0.4.0] - 2026-12-02
 
 ### Added
