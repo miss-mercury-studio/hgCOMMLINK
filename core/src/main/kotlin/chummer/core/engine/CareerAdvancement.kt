@@ -285,6 +285,22 @@ class CareerAdvancement(
     /** The character's summoned and bound spirits. */
     fun spirits() = SpiritEditor(file, data, settings)
 
+    /**
+     * Fetter a spirit: Force times `karmaspiritfettering` karma ("Fettered a Spirit X", undoable, which frees the spirit again). Only one
+     * spirit can be fettered, and it costs a point of Magic while it is. False when it cannot be fettered or paid.
+     */
+    fun fetterSpirit(guid: String, now: LocalDateTime = LocalDateTime.now()): Boolean {
+        val ed = spirits()
+        val sp = ed.spirits().firstOrNull { it.guid.equals(guid, true) } ?: return false
+        val cost = ed.fetteringCost(sp.force)
+        if (cost > log.karma || !ed.setFettered(guid, true)) return false
+        log.add("Karma", -cost.toDouble(), "Fettered a Spirit " + sp.name, "SpiritFettering", objectId = guid, now = now)
+        return true
+    }
+
+    /** Free a fettered spirit (no refund). False when it is not fettered or the unbound-spirit rule forbids it. */
+    fun unfetterSpirit(guid: String) = spirits().setFettered(guid, false)
+
     // ---- initiation and metamagics
 
     fun initiation() = InitiationEditor(file, data, settings)

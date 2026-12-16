@@ -6,6 +6,8 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Added
+- **You can fetter a spirit from its edit sheet: it costs karma (its Force times 3), takes one point off Magic while fettered, only one spirit can be fettered, and the karma entry can be undone.**
 ### Changed
 - **A car, bike or other vehicle that is not a drone now counts its mod slots by kind (Powertrain, Protection, Weapons, Body, Electromagnetic, Cosmetic), as Rigger 5 does, and flags any kind that is over its limit.** Drones still show one pool of slots.
 ### Added

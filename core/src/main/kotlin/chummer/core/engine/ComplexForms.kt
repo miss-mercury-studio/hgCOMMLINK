@@ -65,7 +65,7 @@ object ComplexForms {
 data class SpriteOption(val id: String, val name: String, val source: String)
 
 /** A sprite on the character. */
-data class SpriteLine(val guid: String, val name: String, val critterName: String, val force: Int, val services: Int, val bound: Boolean)
+data class SpriteLine(val guid: String, val name: String, val critterName: String, val force: Int, val services: Int, val bound: Boolean, val fettered: Boolean = false)
 
 /**
  * Sprites, kept in the `spirits` list with type `Sprite` as Chummer saves them. In creation every sprite is registered and at
@@ -96,6 +96,7 @@ open class SpriteEditor(protected val file: CharacterFile, protected val data: G
         SpriteLine(
             it.text("guid").orEmpty().trim(), it.text("name").orEmpty().trim(), it.text("crittername").orEmpty().trim(),
             it.text("force")?.trim()?.toIntOrNull() ?: 0, it.text("services")?.trim()?.toIntOrNull() ?: 0, it.text("bound")?.trim().equals("True", true),
+            it.text("fettered")?.trim().equals("True", true),
         )
     }
 
@@ -146,7 +147,7 @@ open class SpriteEditor(protected val file: CharacterFile, protected val data: G
         return true
     }
 
-    fun remove(guid: String): Boolean {
+    open fun remove(guid: String): Boolean {
         val s = root.child("spirits")?.children("spirit")?.firstOrNull { it.text("guid")?.trim().equals(guid, true) } ?: return false
         s.parentNode.removeChild(s)
         return true
