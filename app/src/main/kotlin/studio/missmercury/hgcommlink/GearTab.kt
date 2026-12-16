@@ -234,7 +234,7 @@ internal fun Gear(g: chummer.core.engine.SheetSections, s: Sheet, vm: AppViewMod
         TerminalButton("+ Vehicle or drone", { buying = "vehicle" }, Modifier.fillMaxWidth())
     }
     }
-    buying?.let { BuyGearDialog(it, vm, s.nuyen) { buying = null } }
+    buying?.let { BuyGearDialog(it, vm, s.nuyen, inCareer = s.career != null) { buying = null } }
     modding?.let { guid -> VehicleModDialog(guid, vm, s.nuyen) { modding = null } }
     gearingVehicle?.let { guid -> BuyGearDialog("gear", vm, s.nuyen, vehicleGuid = guid) { gearingVehicle = null } }
     warePart?.let { guid ->
