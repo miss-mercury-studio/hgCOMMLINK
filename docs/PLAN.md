@@ -223,6 +223,11 @@ The backlog lives in [GitHub Issues](https://github.com/miss-mercury-studio/hgCO
 
 ## Progress log
 
+- 2026-12-15: **Gear held in ware** (issue #116; `CyberwareEditor.gearCategories/gearCapacity/gearProblem`, `CareerAdvancement.wareGearOptions/buyWareGear/wareGearRoom`, `WareSheet`). An implanted Cyberdeck or Commlink holds a deck or commlink, Cybereyes and Cyberears hold sensors, and so on for every cyberware entry whose data lists `allowgear` (55).
+  - **Where it is kept:** in the item's own `<gears>`. Bought gear has an empty `parentid`: in Chummer, gear whose parent is the item is "included in parent" (free, and not counted against capacity), which is what `usegear` items such as a Datajack's cord are. Priced by the nuyen ledger, sold and removed with the item, undone from the log.
+  - **Capacity:** the item's own figure (Cybereyes 4 a rating) less what bought gear takes in its brackets (`[1]`, `Rating/[1]`). An item whose capacity is a bracket (a Cyberdeck's `[4]`, what it takes of the head) has no room to count and no limit, as in Chummer.
+  - **Not done:** ammunition (needs the weapon it is for) is not offered; the `forced` choices (24) and `requireparent` items (17) are as before; no check against the Restricted Gear slots at purchase beyond the availability limit (the creation review does count held gear). Nothing was opened in desktop Chummer; the layout follows its reading code. `CyberwareEditorTest` was not run (needs the private characters).
+  - **Tests:** `WareGearTest` (5, public data only).
 - 2026-11-21: Reviewed Chummer source and data, Viper and hg-glow. Agreed scope and wrote this plan. No code yet.
 - 2026-11-21: Started M0 in `hgCOMMLINK` (confirmed as the project root). Created the Gradle project with a `core` JVM module: DOM XML helpers, `DataPack`, `CharacterFile`, `Expr`, and `SpikeTest` and `FixtureSurveyTest`. Found that prerequisites are not XPath. Remaining for M0: the `app` module and on-device measurement.
 - 2026-11-21: Finished M0. Added the `:app` module (benchmark screen, data bundled into the APK for the spike only) and ran it on the S24 Ultra over wireless debugging. Load times and memory are in the M0 findings.
