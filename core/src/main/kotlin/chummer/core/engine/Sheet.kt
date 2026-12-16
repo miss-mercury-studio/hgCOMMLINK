@@ -80,6 +80,8 @@ data class Sheet(
     val damage: DamageLine = DamageLine(0, 0, 0, 0, 0, 0, 3),
     /** Astral initiative (score and dice) for a character with magic; null otherwise. */
     val astralInitiative: DerivedStats.Initiative? = null,
+    /** Matrix initiative (cold and hot sim) from the active commlink, or an A.I.'s home node; null when there is none. */
+    val matrixInitiative: Matrix.Result? = null,
 ) {
     /** Boxes filled on each condition monitor, the sizes of the tracks, the wound modifier (zero or negative) and the boxes per penalty step. */
     data class DamageLine(
@@ -186,6 +188,7 @@ data class Sheet(
                     stunRecovery = if (isAI) 0 else d.stunCMNaturalRecovery,
                 ),
                 astralInitiative = if (magic) d.astralInitiative(wound) else null,
+                matrixInitiative = Matrix.of(c.root, set, attrs, settings, isAI, wound),
                 armor = ArmorLines(general, armor.encumbrance(), byType),
                 soak = (attrs["BOD"]?.totalValue ?: 0) + general + standardRound(set.valueOf("DamageResistance")),
                 liftWeight = d.liftWeight, carryWeight = d.carryWeight,

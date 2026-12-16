@@ -7,6 +7,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ## [Unreleased]
 
 ### Added
+- **Matrix initiative is now shown.** It is Intuition plus the Data Processing of your active commlink (or an A.I.'s home node), with the dice for cold sim and hot sim, on the Overview next to the astral initiative.
 - **A character in creation is now stopped from finishing when an active skill has more than one specialization, as Chummer does.**
 - **A character in creation is now stopped from finishing when a contact is worth more than 7 points, as Chummer does.** With Friends in High Places, contacts of connection 8 or more may go higher, up to four times Charisma in all.
 - **The Restricted Gear quality now works in creation.** An item over the availability limit can be bought while you have a free slot of a high enough availability, one slot per item and per piece of gear. The buy sheet says when an item uses a slot or cannot be bought.
