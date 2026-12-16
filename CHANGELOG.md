@@ -6,6 +6,8 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Fixed
+- **Cyberware and bioware that give a bonus as a pair, such as Cyberfins, Skates and Hand Webbing, now give it once both sides are installed, and lose it when one is removed.**
 ### Added
 - **You can export a character sheet as a web page.** Open the character, choose Export sheet (HTML) in the menu, and save or share the page. Open it in a browser to read it or print it to PDF.
 - **Commlinks and cyberdecks on the Gear tab show their Matrix figures.** Device rating, Attack, Sleaze, Data Processing and Firewall appear on the card, and again in the item's sheet and for devices plugged into it.
