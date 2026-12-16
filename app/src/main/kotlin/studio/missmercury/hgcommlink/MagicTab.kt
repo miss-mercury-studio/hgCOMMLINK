@@ -85,7 +85,7 @@ internal fun Magic(s: Sheet, vm: AppViewModel) {
                 Row(Modifier.fillMaxWidth().clickable { editingSpirit = sp.guid }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(sp.name + if (sp.critterName.isNotBlank()) " \"${sp.critterName}\"" else "", fontWeight = FontWeight.Bold)
-                        Small("force ${sp.force}  ·  ${sp.services} services  ·  ${if (sp.bound) "bound" else "not bound"}")
+                        Small("force ${sp.force}  ·  ${sp.services} services  ·  ${if (sp.bound) "bound" else "not bound"}${if (sp.fettered) "  �  fettered" else ""}")
                     }
                     StepButton("×", 36) { vm.removeSpirit(sp.guid) }
                 }
@@ -144,6 +144,10 @@ internal fun SpriteSheet(sp: chummer.core.engine.SpriteLine, maxLevel: Int, care
             StepButton("+", 44) { tasks++ }
         }
         if (career || spirit) ChoiceChips(if (spirit) "Bound" else "Registered", listOf("Yes" to "Yes", "No" to "No"), registered, { registered = it })
+        if (spirit) {
+            if (sp.fettered) TerminalButton("Free from fetter (Magic comes back)", { vm.unfetterSpirit(sp.guid); close() }, Modifier.fillMaxWidth().padding(top = 8.dp))
+            else TerminalButton("Fetter (${vm.fetteringCost(sp.force)} karma, costs 1 Magic)", { vm.fetterSpirit(sp.guid); close() }, Modifier.fillMaxWidth().padding(top = 8.dp))
+        }
         TerminalButton("Save", { if (spirit) vm.updateSpirit(sp.guid, name.trim(), level, tasks, registered == "Yes") else vm.updateSprite(sp.guid, name.trim(), level, tasks, registered == "Yes"); close() }, Modifier.fillMaxWidth().padding(vertical = 12.dp), filled = true)
     }
 }
