@@ -80,6 +80,10 @@ data class Sheet(
     val damage: DamageLine = DamageLine(0, 0, 0, 0, 0, 0, 3),
     /** Astral initiative (score and dice) for a character with magic; null otherwise. */
     val astralInitiative: DerivedStats.Initiative? = null,
+    /** Matrix initiative (cold and hot sim) from the active commlink, or an A.I.'s home node; null when there is none. */
+    val matrixInitiative: Matrix.Result? = null,
+    /** How the main numbers are made up, by the label the sheet shows ("Initiative", "Physical", "Stun", "Soak" and the limits as "Limit Physical" and so on). */
+    val breakdowns: Map<String, DerivedStats.Breakdown> = emptyMap(),
 ) {
     /** Boxes filled on each condition monitor, the sizes of the tracks, the wound modifier (zero or negative) and the boxes per penalty step. */
     data class DamageLine(
@@ -186,6 +190,17 @@ data class Sheet(
                     stunRecovery = if (isAI) 0 else d.stunCMNaturalRecovery,
                 ),
                 astralInitiative = if (magic) d.astralInitiative(wound) else null,
+                matrixInitiative = Matrix.of(c.root, set, attrs, settings, isAI, wound),
+                breakdowns = mapOf(
+                    "Initiative" to d.initiativeBreakdown(wound), "Physical" to d.physicalMonitorBreakdown(), "Stun" to d.stunMonitorBreakdown(),
+                    "Soak" to DerivedStats.Breakdown(
+                        "Soak (damage resistance)",
+                        listOf(DerivedStats.Breakdown.Line("Body", attrs["BOD"]?.totalValue ?: 0), DerivedStats.Breakdown.Line("Armor", general)) +
+                            standardRound(set.valueOf("DamageResistance")).let { if (it != 0) listOf(DerivedStats.Breakdown.Line("Bonuses (gear, ware, qualities, spells)", it)) else emptyList() },
+                        (attrs["BOD"]?.totalValue ?: 0) + general + standardRound(set.valueOf("DamageResistance")),
+                    ),
+                    "Limit Physical" to d.physicalLimitBreakdown(), "Limit Mental" to d.mentalLimitBreakdown(), "Limit Social" to d.socialLimitBreakdown(),
+                ),
                 armor = ArmorLines(general, armor.encumbrance(), byType),
                 soak = (attrs["BOD"]?.totalValue ?: 0) + general + standardRound(set.valueOf("DamageResistance")),
                 liftWeight = d.liftWeight, carryWeight = d.carryWeight,
@@ -230,8 +245,23 @@ data class Sheet(
                 spirits = if (flag(c, "magenabled")) SpiritEditor(c, data, settings).let { e -> SpiritSection(e.spirits(), e.maxLevel(), e.registeredLimit(), e.spirits().count { it.bound && e.countsFor(it.name) }) } else null,
                 initiation = if (career && !flag(c, "initiationdisabled") && (flag(c, "magenabled") || flag(c, "resenabled"))) InitiationEditor(c, data, settings).section() else null,
                 complexForms = if (flag(c, "resenabled")) ComplexForms.section(c, data, settings, settings.karmaCost["karmanewcomplexform"] ?: 4) else null,
-                sections = SheetSections.read(c, WeaponEngine(c.root, set, str, d.limitPhysical).all(), essenceEngine, data),
+                sections = SheetSections.read(c, WeaponEngine(c.root, set, str, d.limitPhysical, skills = weaponSkills(c, set, skills)).all(), essenceEngine, data),
             )
+        }
+
+        /** The active skills a weapon dice pool can draw on, by name (an exotic skill by "Name (kind)"), with their specializations. */
+        private fun weaponSkills(c: CharacterFile, set: ImprovementSet, all: List<Pair<SkillEngine.Raw, SkillResult>>): Map<String, WeaponSkill> {
+            val rows = c.skills()
+            val elements = c.root.child("newskills")?.let { it.child("skills")?.children("skill").orEmpty() + it.child("knoskills")?.children("skill").orEmpty() }.orEmpty()
+            val out = HashMap<String, WeaponSkill>()
+            all.forEachIndexed { i, (raw, r) ->
+                if (raw.isKnowledge || !r.enabled) return@forEachIndexed
+                val specific = elements.getOrNull(i)?.text("specific")?.trim().orEmpty()
+                val exotic = raw.name.startsWith("Exotic ")
+                val key = if (exotic && specific.isNotEmpty()) "${raw.name} ($specific)" else raw.name
+                out[key] = WeaponSkill(r.pool, rows.getOrNull(i)?.specializations.orEmpty(), set.matching("DisableSpecializationEffects", raw.name).isNotEmpty(), exotic)
+            }
+            return out
         }
 
         private fun careerLines(c: CharacterFile, data: GameData, settings: CharacterSettings, attributes: List<String>): CareerLines {

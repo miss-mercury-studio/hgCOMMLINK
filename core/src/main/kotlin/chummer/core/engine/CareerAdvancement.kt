@@ -418,17 +418,21 @@ class CareerAdvancement(
     fun gearBlockReason(entryId: String, rating: Int? = null, qty: Double = 1.0): String? {
         val cost = gearCost(entryId, rating, qty) ?: return "The price of that item cannot be worked out yet"
         if (cost > nuyenLeft() + 0.004) return "Not enough nuyen"
-        if (availabilityBlocked(entryId, rating)) return "Its availability is over the limit of ${settings.int("availability", 12)} for a new character"
+        if (availabilityBlocked(entryId, rating, qty = qty)) return "Its availability is over the limit of ${settings.int("availability", 12)} for a new character"
         return null
     }
 
-    /** Buy gear with nuyen: adds the item and writes a "Purchased Gear" entry. Returns its GUID, or null when it cannot be paid or priced. */
-    fun buyGear(entryId: String, rating: Int? = null, qty: Double = 1.0, extra: String = "", now: LocalDateTime = LocalDateTime.now()): String? {
-        val cost = gearCost(entryId, rating, qty) ?: return null
-        if (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, rating)) return null
+    /**
+     * Buy gear with nuyen: adds the item and writes a "Purchased Gear" entry. Returns its GUID, or null when it cannot be paid or priced.
+     * With [looted] (career only) the item is found rather than bought: it costs nothing, is not held back by the balance, and the entry reads "Looted Gear".
+     */
+    fun buyGear(entryId: String, rating: Int? = null, qty: Double = 1.0, extra: String = "", now: LocalDateTime = LocalDateTime.now(), looted: Boolean = false): String? {
+        val free = looted && !inCreation
+        val cost = if (free) 0.0 else gearCost(entryId, rating, qty) ?: return null
+        if (!free && (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, rating, qty = qty))) return null
         val guid = GearEditor(file, data, settings).addOrStack(entryId, rating, qty, extra)
         val name = data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty()
-        charge(cost, "Purchased Gear $name", "AddGear", guid, qty, now)
+        charge(cost, (if (free) "Looted Gear " else "Purchased Gear ") + name, "AddGear", guid, qty, now)
         return guid
     }
 
@@ -445,13 +449,37 @@ class CareerAdvancement(
         if (inCreation) NuyenLedger.sync(file, settings, data) else log.add("Nuyen", -cost, reason, kind, objectId = guid, qty = qty, now = now)
     }
 
-    /** Creation only: an item whose availability is over the settings' limit cannot be bought (Chummer does not limit career purchases). */
-    private fun availabilityBlocked(entryId: String, rating: Int?, extra: Int = 0): Boolean {
-        if (!inCreation) return false
+    /**
+     * Creation only: an item whose availability is over the settings' limit cannot be bought (Chummer does not limit career purchases),
+     * unless a Restricted Gear slot with a high enough cap is still free for it (one per piece for gear). An item whose availability
+     * starts with "+" is added to its host's availability instead and is judged with the host in the review.
+     */
+    private fun availabilityBlocked(entryId: String, rating: Int?, extra: Int = 0, qty: Double = 1.0): Boolean = availabilityOver(entryId, rating, extra, qty) == Over.BLOCKED
+
+    private enum class Over { FINE, RESTRICTED, BLOCKED }
+
+    private fun availabilityOver(entryId: String, rating: Int?, extra: Int, qty: Double): Over {
+        if (!inCreation) return Over.FINE
         val avail = data[entryId]?.element?.child("avail")?.textContent.orEmpty()
+        if (avail.trim().let { it.startsWith("+") || it.startsWith("-") }) return Over.FINE
         val min = data[entryId]?.element?.child("minrating")?.textContent?.trim()?.toIntOrNull() ?: 0
-        val v = Availability.parse(avail, rating ?: 1, min) ?: return false
-        return v.number + extra > settings.int("availability", 12)
+        val v = Availability.parse(avail, rating ?: 1, min) ?: return Over.FINE
+        val number = v.number + extra
+        if (number <= settings.int("availability", 12)) return Over.FINE
+        return if (RestrictedGear.canTake(file, settings, data, number, standardRound(qty).coerceAtLeast(1))) Over.RESTRICTED else Over.BLOCKED
+    }
+
+    /**
+     * What to tell a player about an item's availability in creation: null when it is within the limit, otherwise the words and whether
+     * it can be bought (it uses a Restricted Gear slot, or nothing covers it).
+     */
+    fun availabilityNote(entryId: String, rating: Int? = null, qty: Double = 1.0, extra: Int = 0): Pair<String, Boolean>? {
+        val limit = settings.int("availability", 12)
+        return when (availabilityOver(entryId, rating, extra, qty)) {
+            Over.FINE -> null
+            Over.RESTRICTED -> "Over the availability limit of $limit: uses Restricted Gear" to true
+            Over.BLOCKED -> "Over the availability limit of $limit for a new character" to false
+        }
     }
 
     private fun gradeAvailability(entry: org.w3c.dom.Element, grade: String): Int {
@@ -544,14 +572,15 @@ class CareerAdvancement(
     fun vehicleCost(entryId: String): Double? = data[entryId]?.element?.takeIf { it.tagName == "vehicle" }?.let { GearEditor.unitCost(it, 0) }
 
     /** Buy a vehicle or drone (with the mods and gear it comes with); returns its GUID, or null when it cannot be paid for or is over the creation availability limit. */
-    fun buyVehicle(entryId: String, now: LocalDateTime = LocalDateTime.now()): String? {
+    fun buyVehicle(entryId: String, now: LocalDateTime = LocalDateTime.now(), looted: Boolean = false): String? {
         val pack = data as? chummer.core.DataPack ?: return null
         val editor = VehicleEditor(file, pack)
         if (editor.problem(entryId) != null) return null
-        val cost = vehicleCost(entryId) ?: return null
-        if (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, null)) return null
+        val free = looted && !inCreation
+        val cost = if (free) 0.0 else vehicleCost(entryId) ?: return null
+        if (!free && (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, null))) return null
         val guid = editor.add(entryId)
-        charge(cost, "Purchased Vehicle " + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddVehicle", guid, 0.0, now)
+        charge(cost, (if (free) "Looted Vehicle " else "Purchased Vehicle ") + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddVehicle", guid, 0.0, now)
         return guid
     }
 
@@ -626,23 +655,25 @@ class CareerAdvancement(
         return guid
     }
 
-    fun buyArmor(entryId: String, rating: Int? = null, now: LocalDateTime = LocalDateTime.now()): String? {
+    fun buyArmor(entryId: String, rating: Int? = null, now: LocalDateTime = LocalDateTime.now(), looted: Boolean = false): String? {
         val editor = ArmorWeaponEditor(file, data)
         if (editor.armorProblem(entryId) != null) return null
-        val cost = armorCost(entryId, rating) ?: return null
-        if (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, rating)) return null
+        val free = looted && !inCreation
+        val cost = if (free) 0.0 else armorCost(entryId, rating) ?: return null
+        if (!free && (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, rating))) return null
         val guid = editor.addArmor(entryId, rating)
-        charge(cost, "Purchased Armor " + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddArmor", guid, 0.0, now)
+        charge(cost, (if (free) "Looted Armor " else "Purchased Armor ") + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddArmor", guid, 0.0, now)
         return guid
     }
 
-    fun buyWeapon(entryId: String, now: LocalDateTime = LocalDateTime.now()): String? {
+    fun buyWeapon(entryId: String, now: LocalDateTime = LocalDateTime.now(), looted: Boolean = false): String? {
         val editor = ArmorWeaponEditor(file, data)
         if (editor.weaponProblem(entryId) != null) return null
-        val cost = weaponCost(entryId) ?: return null
-        if (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, 0)) return null
+        val free = looted && !inCreation
+        val cost = if (free) 0.0 else weaponCost(entryId) ?: return null
+        if (!free && (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, 0))) return null
         val guid = editor.addWeapon(entryId)
-        charge(cost, "Purchased Weapon " + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddWeapon", guid, 0.0, now)
+        charge(cost, (if (free) "Looted Weapon " else "Purchased Weapon ") + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddWeapon", guid, 0.0, now)
         return guid
     }
 
@@ -759,6 +790,42 @@ class CareerAdvancement(
         val sourceId = editor.findWare(parentGuid)?.text("sourceid")?.trim().orEmpty()
         val pack = data as? chummer.core.DataPack ?: return emptyList()
         return WareCatalog.pluginsFor(pack, sourceId, editor, parentGuid)
+    }
+
+    /** The gear the installed ware item [wareGuid] holds (an implanted Cyberdeck takes cyberdecks, a Commlink takes commlinks), by the categories its data allows. */
+    fun wareGearOptions(wareGuid: String): List<GearOption> {
+        val pack = data as? chummer.core.DataPack ?: return emptyList()
+        val allowed = CyberwareEditor(file, data).gearCategories(wareGuid)
+        if (allowed.isEmpty()) return emptyList()
+        // Ammunition asks which weapon it is for, which this does not ask yet, so it is not offered.
+        return GearCatalog.list(pack).filter { it.category in allowed && it.ammoCategories.isEmpty() }
+    }
+
+    /** The capacity an installed item has left for gear, or null when it has no limit to count. */
+    fun wareGearRoom(wareGuid: String): Double? = CyberwareEditor(file, data).let { e -> e.gearCapacity(wareGuid)?.let { it - e.gearCapacityUsed(wareGuid) } }
+
+    /** Why gear cannot be fitted into this item right now, in words for a player; null when it can. */
+    fun wareGearBlockReason(wareGuid: String, entryId: String, rating: Int? = null, qty: Double = 1.0): String? {
+        if (wareGearOptions(wareGuid).none { it.id.equals(entryId, true) }) return "That does not fit this item"
+        if (CyberwareEditor(file, data).gearProblem(wareGuid, entryId) != null) return "Not enough capacity left in that item"
+        return gearBlockReason(entryId, rating, qty)
+    }
+
+    /**
+     * Buy gear into an installed ware item (a deck into an implanted Cyberdeck): pays for it and keeps it in the item's own gear, so it is sold, removed and
+     * undone with the item. Returns the gear's GUID, or null when the item does not take it, it cannot be paid or priced, or the character is an A.I.
+     */
+    fun buyWareGear(wareGuid: String, entryId: String, rating: Int? = null, qty: Double = 1.0, extra: String = "", now: LocalDateTime = LocalDateTime.now()): String? {
+        if (isAI(file)) return null
+        if (wareGearOptions(wareGuid).none { it.id.equals(entryId, true) }) return null
+        if (CyberwareEditor(file, data).gearProblem(wareGuid, entryId) != null) return null
+        val cost = gearCost(entryId, rating, qty) ?: return null
+        if (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, rating, qty = qty)) return null
+        val ware = CyberwareEditor(file, data).findWare(wareGuid) ?: return null
+        val container = ware.child("gears") ?: file.doc.createElement("gears").also { ware.appendChild(it) }
+        val guid = GearEditor(file, data, settings).addGear(entryId, rating, qty, extra, into = container)
+        charge(cost, "Purchased Gear " + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddGear", guid, qty, now)
+        return guid
     }
 
     fun wareCost(entryId: String, grade: String, rating: Int? = null, parentGuid: String? = null): Double? = CyberwareEditor(file, data).cost(entryId, grade, rating, parentGuid)

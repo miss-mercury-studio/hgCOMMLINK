@@ -67,7 +67,8 @@ internal fun Life(g: chummer.core.engine.SheetSections, s: Sheet, vm: AppViewMod
                         Text(p.name + if (p.extra.isNotBlank()) " (${p.extra})" else "", fontWeight = FontWeight.Bold)
                         Small(if (p.advanced) "advanced program" else "program")
                     }
-                    StepButton("×", 36) { vm.removeAiProgram(p.guid) }
+                    // Creation only: a program learned in career was paid for with karma and is not given back.
+                    if (!s.isCareer) StepButton("×", 36) { vm.removeAiProgram(p.guid) }
                 }
             }
             item { TerminalButton("+ Program", { addingProgram = true }, Modifier.fillMaxWidth().padding(vertical = 6.dp)) }

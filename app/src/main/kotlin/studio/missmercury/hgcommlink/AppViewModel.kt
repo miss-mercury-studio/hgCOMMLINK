@@ -482,16 +482,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun gearCost(entryId: String, rating: Int?, qty: Double): Double? =
         open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).gearCost(entryId, rating, qty) }
 
-    fun buyGear(entryId: String, rating: Int?, qty: Double, extra: String = "") {
+    /** Words about an item being over the availability limit in creation, and whether it can still be bought (a Restricted Gear slot covers it); null when it is within the limit. */
+    fun availabilityNote(entryId: String, rating: Int?, qty: Double): Pair<String, Boolean>? =
+        open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).availabilityNote(entryId, rating, qty) }
+
+    fun buyGear(entryId: String, rating: Int?, qty: Double, extra: String = "", looted: Boolean = false) {
         var why: String? = null
-        editCareer("Gear bought", "Not enough nuyen", { why }) { adv, _ -> why = adv.gearBlockReason(entryId, rating, qty); adv.buyGear(entryId, rating, qty, extra) != null }
+        editCareer(if (looted) "Gear added" else "Gear bought", "Not enough nuyen", { why }) { adv, _ -> why = if (looted) null else adv.gearBlockReason(entryId, rating, qty); adv.buyGear(entryId, rating, qty, extra, looted = looted) != null }
     }
 
     fun armorOptions() = gameData.armorOptions()
     fun weaponOptions() = gameData.weaponOptions()
     fun vehicleOptions() = gameData.vehicleOptions()
     fun vehicleCost(id: String) = open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).vehicleCost(id) }
-    fun buyVehicle(id: String) = editCareer("Vehicle bought", "Cannot buy that vehicle (nuyen, or over the availability limit)") { adv, _ -> adv.buyVehicle(id) != null }
+    fun buyVehicle(id: String, looted: Boolean = false) = editCareer(if (looted) "Vehicle added" else "Vehicle bought", "Cannot buy that vehicle (nuyen, or over the availability limit)") { adv, _ -> adv.buyVehicle(id, looted = looted) != null }
     /** The mods that fit this vehicle or drone. */
     fun vehicleModOptions(vehicleGuid: String) = open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).vehicleModOptions(vehicleGuid) }.orEmpty()
     fun vehicleModCost(vehicleGuid: String, id: String, rating: Int?) = open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).vehicleModCost(vehicleGuid, id, rating) }
@@ -514,8 +518,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun armorCost(id: String, rating: Int?) = open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).armorCost(id, rating) }
     fun weaponCost(id: String) = open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).weaponCost(id) }
-    fun buyArmor(id: String, rating: Int?) = editCareer("Armor bought", "Cannot buy that armor (nuyen, or it comes with parts that are not supported yet)") { adv, _ -> adv.buyArmor(id, rating) != null }
-    fun buyWeapon(id: String) = editCareer("Weapon bought", "Cannot buy that weapon (nuyen, or it comes with accessories that are not supported yet)") { adv, _ -> adv.buyWeapon(id) != null }
+    fun buyArmor(id: String, rating: Int?, looted: Boolean = false) = editCareer(if (looted) "Armor added" else "Armor bought", "Cannot buy that armor (nuyen, or it comes with parts that are not supported yet)") { adv, _ -> adv.buyArmor(id, rating, looted = looted) != null }
+    fun buyWeapon(id: String, looted: Boolean = false) = editCareer(if (looted) "Weapon added" else "Weapon bought", "Cannot buy that weapon (nuyen, or it comes with accessories that are not supported yet)") { adv, _ -> adv.buyWeapon(id, looted = looted) != null }
 
     fun accessoryOptions() = gameData.accessoryOptions()
     fun setAccessoryEquipped(accessoryGuid: String, equipped: Boolean) = editCareer(null, "Cannot change that accessory") { adv, _ -> adv.setAccessoryEquipped(accessoryGuid, equipped) }
@@ -523,6 +527,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun buyGearPlugin(parentGuid: String, id: String, rating: Int?, extra: String = "") {
         var why: String? = null
         editCareer("Plug-in installed", "Cannot install that (nuyen or capacity)", { why }) { adv, _ -> why = adv.gearBlockReason(id, rating, 1.0); adv.buyGearPlugin(parentGuid, id, rating, 1.0, extra) != null }
+    }
+    /** The gear an installed ware item holds (a deck in an implanted Cyberdeck), and buying it. */
+    fun wareGearOptions(wareGuid: String) = open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).wareGearOptions(wareGuid) }.orEmpty()
+    /** The capacity an installed item has left for gear, or null when it has no limit. */
+    fun wareGearRoom(wareGuid: String) = open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).wareGearRoom(wareGuid) }
+    fun buyWareGear(wareGuid: String, id: String, rating: Int?, extra: String = "") {
+        var why: String? = null
+        editCareer("Installed", "Cannot install that (nuyen, capacity or availability)", { why }) { adv, _ -> why = adv.wareGearBlockReason(wareGuid, id, rating, 1.0); adv.buyWareGear(wareGuid, id, rating, 1.0, extra) != null }
     }
     fun setGearEquipped(guid: String, equipped: Boolean) = editCareer(null, "Cannot change that") { adv, _ -> adv.setGearEquipped(guid, equipped) }
     /** Save the character's notes (the Life tab). */
@@ -676,6 +688,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun addEnhancement(id: String) = editCareer("Enhancement added", "Cannot add that (karma, or its requirements)") { adv, _ -> adv.addEnhancement(id) != null }
     fun addGradeSpell(id: String) = editCareer("Spell added", "Not enough karma") { adv, _ -> adv.addGradeSpell(id) != null }
     fun updateSprite(guid: String, name: String, level: Int, tasks: Int, registered: Boolean) = editCareer("Sprite changed", "Cannot change the sprite that way (level, or registration limit)") { adv, _ -> adv.sprites().update(guid, name, level, tasks, registered) }
+    fun setMentorMask(guid: String, mask: Boolean) = editCareer(null, "Cannot change that") { adv, _ -> adv.mentors().setMask(guid, mask) }
     fun chooseMentor(guid: String, set: Int, choice: String) = editCareer(null, "Cannot choose that") { adv, _ -> adv.mentors().choose(guid, set, choice) }
     fun spiritOptions() = open?.let { gameData.career(it.character).spirits().options() }.orEmpty()
     fun addSpirit(entryId: String) = editCareer("Spirit added", "Cannot add that spirit (force)") { adv, _ -> adv.spirits().add(entryId, "", services = 0) != null }
@@ -777,6 +790,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repo.shareIntent(file)
     } catch (e: Exception) {
         message = "Could not share: ${e.message}"
+        null
+    }
+
+    /** Menu, Export sheet: the open character's sheet as an HTML page to share or save (a browser can print it to PDF). */
+    fun sheetHtmlIntent(file: StoredFile, sheet: chummer.core.engine.Sheet) = try {
+        repo.sheetHtmlIntent(file.name, chummer.core.engine.SheetHtml.render(sheet))
+    } catch (e: Exception) {
+        message = "Could not export: ${e.message}"
         null
     }
 }
