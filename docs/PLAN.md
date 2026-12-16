@@ -185,7 +185,7 @@ Approach: creation edits a character document (the same DOM we read) and every c
 - [x] Since built (see M4 and the progress log): initiation, complex forms, martial arts, critter powers, A.I. programs, gear, ware, weapon and armor purchases with nuyen entries and undo.
 - [ ] Not built: swapping qualities, quality discounts and `refundkarmaonremove`, free-spell rules in career, lifestyle payments, karma-to-nuyen conversion, upgrading ware grade, and the career-karma total for refund entries.
 - [ ] Created-versus-career mode: the sheet already switches on `created`; still to check which creation-only controls must be hidden or locked in career.
-- [ ] Viper's expense log as the test case: the balance and prices are covered; replaying the whole log's purchases against an empty character is not.
+- [~] Viper's expense log as the test case: the balance and prices are covered. `ViperReplayTest` replays the attribute and active skill steps against a new empty character and checks each cost against the log (written without the reference characters, not yet run). Not replayed: knowledge skills, specializations, qualities, spells, gear, ware, initiation and the rest.
 
 ### M7: Long tail and polish (XL, ongoing)
 - [ ] Remaining improvement types, by priority
