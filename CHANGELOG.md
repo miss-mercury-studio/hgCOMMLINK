@@ -6,6 +6,11 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Added
+- **A finished magician can learn spells and preparations with karma from the Magic tab.**
+
+### Changed
+- **In career, adept powers and A.I. programs can no longer be added, changed or removed for free.** Their controls are hidden until karma costs are built; log the karma on the Overview.
 ### Changed
 - **A technomancer in career can compile another sprite after reaching the registered limit; it is added unregistered, and you can register it once there is room.**
 ### Fixed

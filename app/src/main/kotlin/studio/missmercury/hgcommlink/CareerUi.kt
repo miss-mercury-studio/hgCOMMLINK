@@ -485,7 +485,7 @@ fun NuyenCard(l: chummer.core.engine.NuyenLedger, vm: AppViewModel) {
 }
 
 /** The adept's power points and powers as list items: a counter, one row per power with its levels, and a way to add more. */
-fun androidx.compose.foundation.lazy.LazyListScope.adeptPowerItems(pp: chummer.core.engine.PowerPoints, vm: AppViewModel, onAdd: () -> Unit) {
+fun androidx.compose.foundation.lazy.LazyListScope.adeptPowerItems(pp: chummer.core.engine.PowerPoints, vm: AppViewModel, career: Boolean, onAdd: () -> Unit) {
     item {
         val over = pp.used > pp.total + 0.001
         TerminalCard("Adept powers", accent = if (over) CriticalRed else PhosphorGreen) {
@@ -504,15 +504,19 @@ fun androidx.compose.foundation.lazy.LazyListScope.adeptPowerItems(pp: chummer.c
                                 style = MaterialTheme.typography.labelSmall, color = MutedSilver,
                             )
                         }
-                        if (p.levels) {
+                        // Creation only: in career a power costs karma, which the app does not charge yet, so the free editing is locked.
+                        if (p.levels && !career) {
                             StepButton("−", 44) { vm.changePowerLevel(p.guid, -1) }
                             Text("${p.rating}", Modifier.widthIn(min = 22.dp), style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                             StepButton("+", 44) { vm.changePowerLevel(p.guid, 1) }
                         }
-                        StepButton("×", 36, CriticalRed.copy(alpha = 0.85f)) { vm.removePower(p.guid) }
+                        if (career) {
+                            if (p.levels) Text("${p.rating}", Modifier.padding(end = 8.dp), style = MaterialTheme.typography.titleMedium)
+                        } else StepButton("×", 36, CriticalRed.copy(alpha = 0.85f)) { vm.removePower(p.guid) }
                     }
                 }
-                TerminalButton("Add power", onAdd, Modifier.fillMaxWidth())
+                if (career) Text("Learning a power with karma is not built yet. Log the karma spent on the Overview.", style = MaterialTheme.typography.labelSmall, color = MutedSilver)
+                else TerminalButton("Add power", onAdd, Modifier.fillMaxWidth())
             }
         }
     }
