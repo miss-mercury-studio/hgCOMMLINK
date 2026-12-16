@@ -43,7 +43,9 @@ data class SheetSections(
         /** The plug-ins and included items inside it, and whether more can be plugged in. */
         val parts: List<GearPartLine> = emptyList(), val pluggable: Boolean = false,
         /** What the item was chosen for (ammunition: the kind of weapon), shown after the name as Chummer does. */
-        val extra: String = "")
+        val extra: String = "",
+        /** A Matrix device's figures ("Device 3  Attack 5  Sleaze 4 ..."); empty for gear that is not a commlink or deck. */
+        val matrix: String = "")
     /** A mod on a vehicle. [included] ones came with it (already paid, cannot be taken off); [slots] is what it uses. */
     data class VehicleModLine(val guid: String, val name: String, val rating: Int, val included: Boolean, val slots: Int,
         /** For a drone arm or leg: whether it takes cyberware, the capacity used and in all, and the ware in it. */
@@ -66,8 +68,11 @@ data class SheetSections(
 
         /** The Matrix figures of a deck or commlink: its device rating and its attribute array (Attack, Sleaze, Data Processing, Firewall). */
         private fun matrixFigures(g: Element): String {
-            val array = g.t("attributearray").split(',').map { it.trim() }.filter { it.isNotEmpty() }
             val names = listOf("Attack", "Sleaze", "Data Processing", "Firewall")
+            // Chummer keeps the four figures either as an attribute array ("5,4,3,2") or in separate fields (a commlink may list only some, and the rest are 0).
+            val array = g.t("attributearray").split(',').map { it.trim() }.filter { it.isNotEmpty() }.takeIf { it.size == 4 }
+                ?: listOf("attack", "sleaze", "dataprocessing", "firewall").map { g.t(it) }.takeIf { f -> f.any { it.isNotEmpty() } }?.map { it.ifEmpty { "0" } }
+                ?: emptyList()
             val device = listOfNotNull(g.t("devicerating").takeIf { it.isNotEmpty() && it != "0" }?.let { "Device $it" })
             return (device + (if (array.size == 4) array.zip(names).map { (v, n) -> "$n $v" } else emptyList())).joinToString("  ")
         }
@@ -124,9 +129,10 @@ data class SheetSections(
                     g.t("name"), g.t("category"), g.t("qty").removeSuffix(".0"), g.n("rating"),
                     includes(g.child("children")?.children("gear").orEmpty()),
                     g.t("guid"), g.t("location") == "loaded" || g.t("guid").lowercase() in inClips, GearStacks.twins(allGear, g, inClips).isNotEmpty(),
-                    parts = g.child("children")?.children("gear").orEmpty().map { p -> GearPartLine(p.t("guid"), p.t("name"), p.t("qty").removeSuffix(".0"), p.n("rating"), p.t("extra"), !p.t("equipped").equals("False", true)) },
+                    parts = g.child("children")?.children("gear").orEmpty().map { p -> GearPartLine(p.t("guid"), p.t("name"), p.t("qty").removeSuffix(".0"), p.n("rating"), p.t("extra"), !p.t("equipped").equals("False", true), matrixFigures(p)) },
                     pluggable = (g.t("sourceid").takeIf { it.isNotEmpty() }?.let { data?.get(it)?.element } ?: g).let { GearPlugins.accepts(it) },
                     extra = g.t("extra"),
+                    matrix = matrixFigures(g),
                 )
             }.sortedWith(compareBy({ it.category }, { it.name }, { it.extra }))
 

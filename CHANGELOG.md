@@ -7,6 +7,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ## [Unreleased]
 
 ### Added
+- **Commlinks and cyberdecks on the Gear tab show their Matrix figures.** Device rating, Attack, Sleaze, Data Processing and Firewall appear on the card, and again in the item's sheet and for devices plugged into it.
 - **Weapons show their attack dice pool.** It is your skill's pool plus bonus dice for that weapon or kind of weapon, and +2 when a specialization fits. Wireless and smartlink dice are not counted yet.
 - **Tap initiative, a condition monitor, soak or a limit on the Stats tab to see how it is made up.** The parts are listed one by one with the total at the foot. Armor and dice pools are not covered yet.
 - **Looted items in career.** When you buy gear, a weapon, armor or a vehicle, choose Looted (¥0) to add it for free. It is logged as looted and does not need the nuyen.

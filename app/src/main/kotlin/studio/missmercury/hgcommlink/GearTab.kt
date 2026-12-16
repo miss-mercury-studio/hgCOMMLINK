@@ -135,6 +135,7 @@ internal fun Gear(g: chummer.core.engine.SheetSections, s: Sheet, vm: AppViewMod
                 if (merge) CardAction("Merge", { vm.mergeGear(it.guid) }, accent = Quicksilver)
                 if (gone != null) CardAction(gone.first, gone.second, accent = if (gone.first == "Sell") DrainAmber else CriticalRed)
             }
+            if (it.matrix.isNotBlank()) CardNote(it.matrix)
             if (it.children.isNotEmpty()) CardNote("Includes: " + it.children.joinToString(", "))
             }
         }
