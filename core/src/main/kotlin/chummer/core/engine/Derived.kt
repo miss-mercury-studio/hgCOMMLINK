@@ -22,7 +22,8 @@ class DerivedStats(
 
     private fun third(x: Double) = ceil(x / 3.0 - 1e-9).toInt()
 
-    val limitPhysical: Int get() = third(attr("STR") * 2.0 + attr("BOD") + attr("REA")) + improvement("PhysicalLimit")
+    /** An A.I.'s Physical limit is its home node vehicle's Handling, so 0 without one (home nodes are not tracked here); `isAI` is set below. */
+    val limitPhysical: Int get() = if (isAI) 0 else third(attr("STR") * 2.0 + attr("BOD") + attr("REA")) + improvement("PhysicalLimit")
     val limitMental: Int get() = third(attr("LOG") * 2.0 + attr("INT") + attr("WIL")) + improvement("MentalLimit")
     val limitSocial: Int get() = third(attr("CHA") * 2.0 + attr("WIL") + essence) + improvement("SocialLimit")
     val limitAstral: Int get() = maxOf(limitMental, limitSocial)
