@@ -152,7 +152,8 @@ class CharacterRepository(private val context: Context) {
     /**
      * Copy the `.xml` files kept beside the characters into the app's folders (replacing what was there).
      * Files that belong to a custom data folder (a manifest, `amend_`, `custom_` and `override_` files) go to
-     * [customDir]; the rest (settings profiles) go to [settingsDir]. Returns how many files were copied.
+     * [customDir]; the rest (settings profiles) go to [settingsDir]. Subfolders of the characters folder are
+     * copied to [customDir] as folders of their own (found by the GUID in their manifest). Returns how many files were copied.
      */
     @Synchronized
     fun syncSideFiles(settingsDir: File, customDir: File): Int {
@@ -165,8 +166,18 @@ class CharacterRepository(private val context: Context) {
             val isCustom = lower == "manifest.xml" || listOf("amend_", "custom_", "override_").any { lower.startsWith(it) }
             wanted[File(if (isCustom) shared else settingsDir, f.name)] = f
         }
-        // Remove copies whose source is gone.
-        for (dir in listOf(settingsDir, shared)) dir.listFiles().orEmpty().filter { it.isFile && it !in wanted }.forEach { it.delete() }
+        // Each subfolder keeps its own name (Chummer's profiles may list a folder by name).
+        val folderDirs = HashSet<File>()
+        for (folder in storage.listCustomFolders()) {
+            if (folder.name.isBlank() || folder.name == "." || folder.name == ".." || folder.name.any { it == '/' || it == '\\' }) continue
+            val dir = File(customDir, if (folder.name == shared.name) folder.name + " (folder)" else folder.name)
+            dir.mkdirs()
+            folderDirs += dir
+            for (f in folder.files) wanted[File(dir, f.name)] = f
+        }
+        // Remove copies whose source is gone, and folders that are no longer there.
+        for (dir in listOf(settingsDir, shared) + folderDirs) dir.listFiles().orEmpty().filter { it.isFile && it !in wanted }.forEach { it.delete() }
+        customDir.listFiles().orEmpty().filter { it.isDirectory && it != shared && it !in folderDirs }.forEach { it.deleteRecursively() }
         var n = 0
         for ((target, source) in wanted) {
             // Unchanged files are left alone, so the loaded game data stays valid between opens.

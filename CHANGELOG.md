@@ -7,6 +7,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ## [Unreleased]
 
 ### Added
+- **Custom data kept in a subfolder of your characters folder is now read.** A folder with a manifest, such as a campaign pack, is found by the settings that use it, as when its files sit loose beside the characters.
 - **A character in creation is now stopped from finishing when an active skill has more than one specialization, as Chummer does.**
 - **A character in creation is now stopped from finishing when a contact is worth more than 7 points, as Chummer does.** With Friends in High Places, contacts of connection 8 or more may go higher, up to four times Charisma in all.
 - **The Restricted Gear quality now works in creation.** An item over the availability limit can be bought while you have a free slot of a high enough availability, one slot per item and per piece of gear. The buy sheet says when an item uses a slot or cannot be bought.
