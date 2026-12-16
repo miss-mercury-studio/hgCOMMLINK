@@ -110,4 +110,15 @@ class WareGearTest {
         val deck = adv.buyWare(ware("Cyberdeck"))!!
         assertNull(adv.wareGearRoom(deck))
     }
+
+    @Test
+    fun aDeckWhoseFiguresAreSeparateFieldsShowsThemToo() {
+        val c = character()
+        val adv = CareerAdvancement(c, data, settings)
+        val deck = adv.buyWare(ware("Cyberdeck"))!!
+        val old = adv.wareGearOptions(deck).first { it.name == "Allegiance Alpha (2050)" }
+        assertNotNull(adv.buyWareGear(deck, old.id))
+        val line = Sheet.build(c, data, settings).sections.ware.first { it.guid == deck }.gears.single()
+        assertEquals("Device 3  Attack 0  Sleaze 0  Data Processing 1  Firewall 1", line.matrix)
+    }
 }

@@ -69,7 +69,12 @@ data class SheetSections(
             val array = g.t("attributearray").split(',').map { it.trim() }.filter { it.isNotEmpty() }
             val names = listOf("Attack", "Sleaze", "Data Processing", "Firewall")
             val device = listOfNotNull(g.t("devicerating").takeIf { it.isNotEmpty() && it != "0" }?.let { "Device $it" })
-            return (device + (if (array.size == 4) array.zip(names).map { (v, n) -> "$n $v" } else emptyList())).joinToString("  ")
+            // Decks from the 2050 book give the four figures as separate fields instead of an array; commlinks give only some of them.
+            val separate = listOf("attack", "sleaze", "dataprocessing", "firewall").map { g.t(it) }
+            val figures = if (array.size == 4) array
+                else if (separate.any { it.isNotEmpty() }) separate.map { it.ifEmpty { "0" } }
+                else emptyList()
+            return (device + figures.zip(names).map { (v, n) -> "$n $v" }).joinToString("  ")
         }
 
         /** What is inside an item, for its card: one part by its name and what it is for, several of one kind as "Fake License x8" (the sheet lists them in full). */
