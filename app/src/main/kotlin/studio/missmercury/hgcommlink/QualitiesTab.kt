@@ -40,12 +40,13 @@ internal fun Qualities(s: Sheet, vm: AppViewModel) {
         item { SubHeader("Negative") }
         items(negative, key = { it.guid }) { QualityRow(it) { removing = it } }
         if (s.mentors.isNotEmpty()) {
-            item { SubHeader("Mentor spirit") }
+            item { SubHeader("Mentor spirit or paragon") }
             items(s.mentors, key = { it.guid }) { m ->
                 Column(Modifier.fillMaxWidth()) {
-                    Text(m.name, fontWeight = FontWeight.Bold)
+                    Text(m.name + if (m.paragon) " (paragon)" else "", fontWeight = FontWeight.Bold)
                     Small(m.advantage)
                     Small("Disadvantage: " + m.disadvantage)
+                    if (!m.paragon) ChoiceChips("Mentor's Mask", listOf("n" to "No", "y" to "Yes"), if (m.mask) "y" else "n", { vm.setMentorMask(m.guid, it == "y") })
                     for (set in m.sets) ChoiceChips(if (set.set == 1) "Advantage choice" else "Second choice", listOf("" to "None") + set.options.map { it to it }, set.chosen, { vm.chooseMentor(m.guid, set.set, it) })
                 }
             }
