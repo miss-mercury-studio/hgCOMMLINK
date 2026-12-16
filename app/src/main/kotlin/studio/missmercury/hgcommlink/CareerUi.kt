@@ -201,6 +201,8 @@ fun BuyGearDialog(kind: String, vm: AppViewModel, nuyen: String, vehicleGuid: St
             else -> vm.gearCost(o.id, r, q)
         }
         val have = nuyen.toDoubleOrNull() ?: 0.0
+        // Over the availability limit in creation: either a Restricted Gear slot covers it, or it cannot be bought.
+        val availNote = if (kind == "gear" || kind == "weapon" || kind == "armor" || kind == "vehicle") vm.availabilityNote(o.id, r, q ?: 1.0) else null
         TerminalSheet(o.name, onDismiss = { chosen = null }) { close ->
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (hasRating) NumberStepper("Rating", rating, { rating = it }, min = maxOf(o.min, 1), max = o.max)
@@ -215,13 +217,14 @@ fun BuyGearDialog(kind: String, vm: AppViewModel, nuyen: String, vehicleGuid: St
                     },
                     style = MaterialTheme.typography.labelSmall, color = if (cost == null || cost > have) DrainAmber else MutedSilver,
                 )
+                availNote?.let { (text, ok) -> Text(text, style = MaterialTheme.typography.labelSmall, color = if (ok) MutedSilver else DrainAmber) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TerminalButton("Cancel", close, Modifier.weight(1f))
                     TerminalButton("Buy", {
                         close(); chosen = null
                         when (kind) { "weapon" -> vm.buyWeapon(o.id); "vehicle" -> vm.buyVehicle(o.id); "armor" -> vm.buyArmor(o.id, r); else -> if (vehicleGuid != null) vm.buyVehicleGear(vehicleGuid, o.id, r, q!!, weaponType.ifBlank { whatFor.trim() }) else vm.buyGear(o.id, r, q!!, weaponType.ifBlank { whatFor.trim() }) }
                         onDismiss()
-                    }, Modifier.weight(1f), filled = true, enabled = cost != null && q != null && q > 0 && cost <= have && (o.ammoFor.isEmpty() || weaponType.isNotBlank()) && (!o.askFor || whatFor.isNotBlank()))
+                    }, Modifier.weight(1f), filled = true, enabled = cost != null && q != null && q > 0 && cost <= have && availNote?.second != false && (o.ammoFor.isEmpty() || weaponType.isNotBlank()) && (!o.askFor || whatFor.isNotBlank()))
                 }
             }
         }

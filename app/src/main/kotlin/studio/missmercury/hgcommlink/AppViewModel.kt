@@ -482,6 +482,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun gearCost(entryId: String, rating: Int?, qty: Double): Double? =
         open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).gearCost(entryId, rating, qty) }
 
+    /** Words about an item being over the availability limit in creation, and whether it can still be bought (a Restricted Gear slot covers it); null when it is within the limit. */
+    fun availabilityNote(entryId: String, rating: Int?, qty: Double): Pair<String, Boolean>? =
+        open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).availabilityNote(entryId, rating, qty) }
+
     fun buyGear(entryId: String, rating: Int?, qty: Double, extra: String = "") {
         var why: String? = null
         editCareer("Gear bought", "Not enough nuyen", { why }) { adv, _ -> why = adv.gearBlockReason(entryId, rating, qty); adv.buyGear(entryId, rating, qty, extra) != null }
