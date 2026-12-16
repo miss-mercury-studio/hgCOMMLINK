@@ -80,6 +80,8 @@ data class Sheet(
     val damage: DamageLine = DamageLine(0, 0, 0, 0, 0, 0, 3),
     /** Astral initiative (score and dice) for a character with magic; null otherwise. */
     val astralInitiative: DerivedStats.Initiative? = null,
+    /** How the main numbers are made up, by the label the sheet shows ("Initiative", "Physical", "Stun", "Soak" and the limits as "Limit Physical" and so on). */
+    val breakdowns: Map<String, DerivedStats.Breakdown> = emptyMap(),
 ) {
     /** Boxes filled on each condition monitor, the sizes of the tracks, the wound modifier (zero or negative) and the boxes per penalty step. */
     data class DamageLine(
@@ -186,6 +188,16 @@ data class Sheet(
                     stunRecovery = if (isAI) 0 else d.stunCMNaturalRecovery,
                 ),
                 astralInitiative = if (magic) d.astralInitiative(wound) else null,
+                breakdowns = mapOf(
+                    "Initiative" to d.initiativeBreakdown(wound), "Physical" to d.physicalMonitorBreakdown(), "Stun" to d.stunMonitorBreakdown(),
+                    "Soak" to DerivedStats.Breakdown(
+                        "Soak (damage resistance)",
+                        listOf(DerivedStats.Breakdown.Line("Body", attrs["BOD"]?.totalValue ?: 0), DerivedStats.Breakdown.Line("Armor", general)) +
+                            standardRound(set.valueOf("DamageResistance")).let { if (it != 0) listOf(DerivedStats.Breakdown.Line("Bonuses (gear, ware, qualities, spells)", it)) else emptyList() },
+                        (attrs["BOD"]?.totalValue ?: 0) + general + standardRound(set.valueOf("DamageResistance")),
+                    ),
+                    "Limit Physical" to d.physicalLimitBreakdown(), "Limit Mental" to d.mentalLimitBreakdown(), "Limit Social" to d.socialLimitBreakdown(),
+                ),
                 armor = ArmorLines(general, armor.encumbrance(), byType),
                 soak = (attrs["BOD"]?.totalValue ?: 0) + general + standardRound(set.valueOf("DamageResistance")),
                 liftWeight = d.liftWeight, carryWeight = d.carryWeight,
