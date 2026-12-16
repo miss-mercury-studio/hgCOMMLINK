@@ -13,6 +13,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 - **An implanted Cyberdeck or Commlink can hold a deck or commlink.** Open the implant from the Ware tab and tap + Gear to buy one into it. It is listed in the implant, can be switched off, sold or removed, and goes with the implant if that is sold. It costs no essence. Cybereyes and Cyberears can hold sensors up to their capacity, and a held deck shows its Matrix figures.
 
 ### Changed
+- **An A.I. no longer shows a Physical limit taken from Body and Strength.** It shows 0 until it has a vehicle as its home node, as Chummer does.
 - **Tap a cyberware or bioware item to manage it in its own sheet.** Change its grade and rating (creation) or upgrade it (career), see and add its plug-ins (each opens its own sheet), and sell or remove it, all in one place instead of buttons on the card.
 
 ### Fixed
