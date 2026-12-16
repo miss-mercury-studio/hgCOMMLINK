@@ -58,6 +58,8 @@ data class SheetSections(
         val modLines: List<VehicleModLine> = emptyList(), val gearLines: List<GearPartLine> = emptyList(),
         /** Mod slots used by mods added to it, and the slots it has. */
         val slotsUsed: Int = 0, val slotsTotal: Int = 0,
+        /** A vehicle that is not a drone counts its slots per category (Rigger 5) and has no single total: [slotsTotal] is 0 for it. */
+        val categorySlots: List<CategorySlots> = emptyList(),
         /** What fitted mods changed in the figures, "Handling 4 → 5". */
         val changes: List<String> = emptyList())
     data class ContactLine(val name: String, val type: String, val connection: Int, val loyalty: Int, val notes: String)
@@ -157,7 +159,10 @@ data class SheetSections(
                             strength = if (takes) limbFigure(v, m, data, "{STR", "body") else 0, agility = if (takes) limbFigure(v, m, data, "{AGI", "pilot") else 0)
                     },
                     gearLines = v.child("gears")?.children("gear").orEmpty().map { g -> GearPartLine(g.t("guid"), g.t("name"), g.t("qty").removeSuffix(".0"), g.n("rating"), g.t("extra"), !g.t("equipped").equals("False", true)) },
-                    slotsUsed = VehicleFormula.slots(v).first, slotsTotal = VehicleFormula.slots(v).second,
+                    // A drone has one pool of slots; any other vehicle has Rigger 5's six per-category limits (Body plus the vehicle's own additions).
+                    slotsUsed = if (v.t("category").startsWith("Drones")) VehicleFormula.slots(v).first else 0,
+                    slotsTotal = if (v.t("category").startsWith("Drones")) VehicleFormula.slots(v).second else 0,
+                    categorySlots = if (v.t("category").startsWith("Drones")) emptyList() else VehicleSlotLimits.of(v, VehicleFigures.total(v, data)["body"] ?: 0),
                     changes = VehicleFigures.changes(VehicleFigures.base(v), VehicleFigures.total(v, data)),
                 )
             }

@@ -217,6 +217,37 @@ class VehicleModTest {
     }
 
     @Test
+    fun aCarCountsItsSlotsPerCategoryAndADroneHasOnePool() {
+        val (c, guid, _) = career("BMW Teufelkatze")
+        val adv = CareerAdvancement(c, data, settings)
+        val vehicle = c.root.child("vehicles")!!.children("vehicle").first { it.text("guid")?.trim() == guid }
+        val body = VehicleFormula.figure(vehicle, "body").toInt()
+        val before = VehicleSlotLimits.of(vehicle)
+        assertEquals(listOf("Powertrain", "Protection", "Weapons", "Body", "Electromagnetic", "Cosmetic"), before.map { it.category })
+        assertTrue(before.all { it.used == 0 && it.total >= 0 })
+        // A vehicle's own additions (or, below zero, subtractions) come on top of its Body.
+        vehicle.child("powertrainmodslots")!!.textContent = "-3"
+        assertEquals(body - 3, VehicleSlotLimits.of(vehicle).first { it.category == "Powertrain" }.total)
+        vehicle.child("powertrainmodslots")!!.textContent = "0"
+        val mod = adv.vehicleModOptions(guid).first { it.category == "Powertrain" && it.detail.startsWith("slots ") && it.maxRating == 0 && it.cost != null && it.detail.removePrefix("slots ").toInt() > 0 }
+        val slots = mod.detail.removePrefix("slots ").toInt()
+        adv.buyVehicleMod(guid, mod.id)!!
+        val power = VehicleSlotLimits.of(vehicle).first { it.category == "Powertrain" }
+        assertEquals(slots, power.used)
+        assertTrue(VehicleSlotLimits.of(vehicle).filter { it.category != "Powertrain" }.all { it.used == 0 })
+        // Over the limit is flagged.
+        vehicle.child("powertrainmodslots")!!.textContent = (-body - slots + 1).toString()
+        assertTrue(VehicleSlotLimits.of(vehicle).first { it.category == "Powertrain" }.over)
+        val line = SheetSections.read(c, emptyList(), EssenceEngine(ImprovementSet(Improvement.parseAll(c.root), true), data, true, 2, false), data).vehicles.first { it.guid == guid }
+        assertEquals(0, line.slotsTotal)
+        assertEquals(6, line.categorySlots.size)
+        // A drone keeps one pool.
+        val (c2, g2, _) = career("Saeder-Krupp Direktionssekretar")
+        val d = SheetSections.read(c2, emptyList(), EssenceEngine(ImprovementSet(Improvement.parseAll(c2.root), true), data, true, 2, false), data).vehicles.first { it.guid == g2 }
+        assertTrue(d.slotsTotal > 0 && d.categorySlots.isEmpty())
+    }
+
+    @Test
     fun theSheetListsAVehiclesModsAndGear() {
         val (c, guid, _) = career("Saeder-Krupp Direktionssekretar")
         val adv = CareerAdvancement(c, data, settings)
