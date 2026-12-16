@@ -150,6 +150,15 @@ class NewPriorityCharacterTest {
     }
 
     @Test
+    fun anActiveSkillWithTwoSpecializationsStopsFinishing() {
+        assertEquals(emptyList<String>(), extraSpecializationProblems(listOf("Pistols" to listOf("Revolvers"), "Running" to emptyList())))
+        assertEquals(
+            listOf("One or more Active Skills have more than one Specialization:\nPistols (Revolvers, Tasers)\nRunning (Sprinting)"),
+            extraSpecializationProblems(listOf("Pistols" to listOf("Revolvers", "Tasers"), "Running" to listOf("Sprinting"), "Sneaking" to emptyList())),
+        )
+    }
+
+    @Test
     fun tooManyAttributesAtTheirMaximumStopFinishing() {
         val choice = PriorityChoice("D", "A", "E", "B", "C", "Mundane", true)
         val c = NewCharacter.createPriority(data, settings, NewCharacterRequest(name = "T", metatypeId = human()), choice)

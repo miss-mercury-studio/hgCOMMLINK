@@ -7,6 +7,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ## [Unreleased]
 
 ### Added
+- **A character in creation is now stopped from finishing when an active skill has more than one specialization, as Chummer does.**
 - **A character in creation is now stopped from finishing when a contact is worth more than 7 points, as Chummer does.** With Friends in High Places, contacts of connection 8 or more may go higher, up to four times Charisma in all.
 
 ## [0.4.0] - 2026-12-02

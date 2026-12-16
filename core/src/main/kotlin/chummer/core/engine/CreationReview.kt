@@ -33,6 +33,7 @@ data class CreationReview(val problems: List<String>, val warnings: List<String>
             problems += metagenicProblems(c, settings)
             problems += attributesAtMaximumProblems(c, settings)
             problems += highContactProblems(c, settings)
+            problems += extraSpecializationProblems(c.skills().filter { !it.isKnowledge }.map { it.name to it.specializations })
 
             // Nuyen: what the character carries against what the karma-to-nuyen budget gives, and the availability limit.
             val warnings = ArrayList<String>()
@@ -67,7 +68,7 @@ data class CreationReview(val problems: List<String>, val warnings: List<String>
             return CreationReview(
                 problems, warnings,
                 notChecked = listOf(
-                    "skill limits per metatype and group", "prototype transhuman rules",
+                    "prototype transhuman rules",
                     "cyberware capacity", "drone and vehicle rules",
                 ),
             )
@@ -180,4 +181,15 @@ private fun highContactProblems(c: CharacterFile, settings: CharacterSettings): 
     val friends = Improvement.parseAll(c.root).any { it.type == "FriendsInHighPlaces" }
     val cha = if (friends) AttributeEngine.forFile(c, settings.toRuleSettings())["CHA"]?.value ?: 0 else 0
     return highContactProblems(contacts, friends, cha)
+}
+
+
+/**
+ * Chummer's check that an active skill has at most one specialization. [skills] are the active skills' names with their specializations;
+ * the problem lists each skill that has any, as Chummer does (knowledge skills are not checked).
+ */
+internal fun extraSpecializationProblems(skills: List<Pair<String, List<String>>>): List<String> {
+    if (skills.none { it.second.size > 1 }) return emptyList()
+    val listed = skills.filter { it.second.isNotEmpty() }.joinToString("\n") { (name, specs) -> "$name (${specs.joinToString(", ")})" }
+    return listOf("One or more Active Skills have more than one Specialization:\n$listed")
 }
