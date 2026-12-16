@@ -121,6 +121,24 @@ class ComplexFormTest {
         assertFalse(sprites.update(guid, bound = false))
         assertFalse(sprites.update("nope", force = 1))
     }
+
+    @Test
+    fun inCareerASpriteCanBeCompiledPastTheRegisteredLimitAndRegisteredLater() {
+        val c = technomancer()
+        c.root.child("created")!!.textContent = "True"
+        val sprites = SpriteEditor(c, data, settings)
+        val machine = sprites.options().first { it.name == "Machine Sprite" }.id
+        val limit = sprites.registeredLimit()
+        val registered = (1..limit).map { sprites.add(machine, "r$it", force = 2)!! }
+        assertTrue(sprites.sprites().all { it.bound })
+        // One more is compiled but not registered, and does not count against the limit.
+        val extra = sprites.add(machine, "extra", force = 2)!!
+        assertFalse(sprites.sprites().first { it.guid == extra }.bound)
+        assertFalse(sprites.update(extra, bound = true))
+        // Once a registered sprite is released, the compiled one can be registered.
+        assertTrue(sprites.update(registered.first(), bound = false))
+        assertTrue(sprites.update(extra, bound = true))
+    }
 }
 
 /** Focus binding costs. */

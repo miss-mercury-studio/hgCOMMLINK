@@ -109,9 +109,10 @@ open class SpriteEditor(protected val file: CharacterFile, protected val data: G
         val entry = data[entryId]?.element ?: return null
         val name = entry.child("name")?.textContent?.trim().orEmpty()
         val atLimit = countsAgainst(name) && registered() >= registeredLimit()
-        // A sprite is registered (the limit stops it); a spirit is bound unless the limit is reached, and is then added unbound.
-        val bound = if (kind == "Sprite") !created || services > 0 else !atLimit
-        if (force < 1 || force > maxLevel() || (kind == "Sprite" && bound && atLimit)) return null
+        // In creation a sprite is registered and the limit stops it. In career a sprite is compiled: registered while there is room, and
+        // otherwise compiled without registration (register it later with `update` once there is room). A spirit is bound unless the limit is reached.
+        val bound = !atLimit
+        if (force < 1 || force > maxLevel() || (kind == "Sprite" && !created && atLimit)) return null
         val guid = java.util.UUID.randomUUID().toString()
         val doc = file.doc
         fun el(tag: String, text: String? = null) = doc.createElement(tag).also { if (!text.isNullOrEmpty()) it.textContent = text }
