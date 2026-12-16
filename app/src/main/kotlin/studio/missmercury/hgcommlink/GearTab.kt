@@ -190,6 +190,7 @@ internal fun Gear(g: chummer.core.engine.SheetSections, s: Sheet, vm: AppViewMod
                         listOfNotNull(
                             w.category.takeIf { it.isNotBlank() }, w.mode.takeIf { it.isNotBlank() && it != "0" }, w.ammo.takeIf { it.isNotBlank() && it != "0" }?.let { "ammo $it" },
                             w.reach.takeIf { w.type.equals("Melee", true) && it.isNotBlank() }?.let { "reach $it" }, w.accuracy.takeIf { it.isNotBlank() }?.let { "acc $it" },
+                            w.pool?.let { "pool $it" },
                             "RC ${w.rc}", w.conceal.takeIf { it != "0" }?.let { "conceal $it" },
                         ).filter { it.isNotBlank() }.forEach { add(it to MutedSilver) }
                     })

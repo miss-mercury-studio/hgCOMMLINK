@@ -52,16 +52,33 @@ data class WeaponTotals(
     val clips: List<ClipInfo> = emptyList(),
     /** Every accessory fitted to the weapon, switched off ones included (the plain [accessories] names list only those that are on). */
     val fitted: List<AccessoryInfo> = emptyList(),
+    /**
+     * The dice pool for attacking with the weapon: the pool of the skill it uses, plus the character's bonus dice for its category or for this
+     * weapon, plus the specialization bonus when a specialization of the skill fits it. Null when it is not worked out (no skill the character has,
+     * a weapon built into a cyberlimb); see [WeaponEngine] for what is left out.
+     */
+    val pool: Int? = null,
+    /** The skill the pool comes from, as the character has it ("Automatics", "Exotic Ranged Weapon (Laser Weapons)"); empty when [pool] is null. */
+    val poolSkill: String = "",
 )
+
+/** What the weapon dice pool needs to know about one active skill: its calculated pool, its specializations, and whether specialization effects are switched off. */
+data class WeaponSkill(val pool: Int, val specializations: List<String> = emptyList(), val specializationsDisabled: Boolean = false, val exotic: Boolean = false)
 
 /**
  * Weapon figures, a port of the parts of Chummer's `Weapon` that decide damage, AP, accuracy, recoil
  * compensation and concealment. Accessory bonuses are read from the weapon as saved; the loaded ammunition is
  * the gear in the weapon's active ammo slot.
  *
- * Not yet covered: wireless bonuses, fire modes changed by accessories, underbarrel weapons inheriting the
- * parent's smartgun, flechette ammo, the dice pool, and weapons with non-numeric damage ("Special",
- * "Chemical"), which are shown as stored.
+ * The dice pool ([WeaponTotals.pool]) follows Chummer's manual-operation case: the skill's pool, plus bonus dice
+ * for the weapon's category and for this weapon (`WeaponCategoryDice`, `WeaponSpecificDice` and the other
+ * weapon-specific improvements), plus the specialization bonus (+2) when a specialization names the weapon, its
+ * category or its `spec` / `spec2`, plus the dice of fitted accessories.
+ *
+ * Not yet covered: the wireless bonus and smartlink dice of the dice pool, ammunition pool bonuses (flechette
+ * included), pools of weapons in cyberlimbs or on vehicles, expertise (+3 instead of +2), fire modes changed by
+ * accessories, underbarrel weapons inheriting the parent's smartgun, and weapons with non-numeric damage
+ * ("Special", "Chemical"), which are shown as stored.
  */
 class WeaponEngine(
     private val root: Element,
@@ -70,6 +87,10 @@ class WeaponEngine(
     private val physicalLimit: Int,
     /** Weapon guid to the ammo slot to use instead of the saved one (for replaying a different state). */
     private val ammoSlots: Map<String, Int> = emptyMap(),
+    /** The character's active skills by name, for the dice pool; with none given no pool is worked out. */
+    private val skills: Map<String, WeaponSkill> = emptyMap(),
+    /** What a matching specialization adds to the pool (Chummer's constant is 2). */
+    private val specializationBonus: Int = 2,
 ) {
     private val gearByGuid: Map<String, Element> by lazy {
         val map = HashMap<String, Element>()
@@ -146,6 +167,8 @@ class WeaponEngine(
         // ---- concealment ----
         val conceal = (num(w.t("conceal"), rating) ?: 0.0) + accessories.sumOf { num(it.t("conceal"), it.rating()) ?: 0.0 }
 
+        val poolSkill = skillKey(w, category)
+        val pool = dicePool(w, poolSkill, category, accessories)
         val capacityText = ammoCapacity(w.t("ammo"), accessories)
         val canLoad = w.t("requireammo").equals("True", true) && w.t("type").equals("Ranged", true) && w.t("weapontype") != "gear" && w.t("ammo").let { it.isNotEmpty() && it != "0" }
         return WeaponTotals(
@@ -158,6 +181,7 @@ class WeaponEngine(
             loadedClips = w.child("clips")?.children("clip").orEmpty().count { (it.t("count").toIntOrNull() ?: 0) > 0 },
             loadedAmmo = loadedAmmo(w)?.t("name").orEmpty(), loadedRounds = activeClip(w)?.t("count")?.toIntOrNull() ?: 0,
             clips = if (canLoad) clipInfos(w, Regex("^([0-9]+)").find(capacityText.trim())?.groupValues?.get(1)?.toIntOrNull() ?: 0) else emptyList(),
+            pool = pool, poolSkill = if (pool != null) poolSkill else "",
             fitted = w.child("accessories")?.children("accessory").orEmpty().map {
                 val on = it.t("equipped").equals("True", true)
                 val slots = it.t("ammoslots").toIntOrNull() ?: 0
@@ -169,6 +193,45 @@ class WeaponEngine(
                 )
             },
         )
+    }
+
+    /** The active skill a weapon is used with (Chummer's `Weapon.GetSkill`): the weapon's own `useskill` (exotic ones with their kind), else by category. */
+    private fun skillKey(w: Element, category: String): String {
+        val useSkill = w.t("useskill")
+        val kind = w.t("useskillspec")
+        if (useSkill.isNotEmpty()) return if (useSkill.startsWith("Exotic ") && kind.isNotEmpty()) "$useSkill ($kind)" else useSkill
+        val cat = if (category == "Special Weapons" && w.t("range").isNotEmpty()) w.t("range") else category
+        return when (cat) {
+            "Bows", "Crossbows" -> "Archery"
+            "Assault Rifles", "Carbines", "Machine Pistols", "Submachine Guns" -> "Automatics"
+            "Blades" -> "Blades"
+            "Clubs", "Improvised Weapons" -> "Clubs"
+            "Exotic Melee Weapons" -> "Exotic Melee Weapon ($kind)"
+            "Exotic Ranged Weapons", "Special Weapons" -> "Exotic Ranged Weapon ($kind)"
+            "Flamethrowers" -> "Exotic Ranged Weapon (Flamethrowers)"
+            "Laser Weapons" -> "Exotic Ranged Weapon (Laser Weapons)"
+            "Assault Cannons", "Grenade Launchers", "Missile Launchers", "Light Machine Guns", "Medium Machine Guns", "Heavy Machine Guns" -> "Heavy Weapons"
+            "Shotguns", "Sniper Rifles", "Sporting Rifles" -> "Longarms"
+            "Throwing Weapons" -> "Throwing Weapons"
+            "Unarmed" -> "Unarmed Combat"
+            else -> "Pistols"
+        }
+    }
+
+    /** The attack dice pool, or null when the character lacks the skill (or the weapon sits in a cyberlimb, whose attribute is not worked out here). */
+    private fun dicePool(w: Element, skillName: String, category: String, accessories: List<Element>): Int? {
+        if (w.t("cyberware").equals("True", true)) return null
+        val skill = skills[skillName] ?: return null
+        val guid = w.t("guid")
+        var modifier = improvements.valueOf("WeaponCategoryDice", category)
+        if (guid.isNotEmpty()) for (type in listOf("WeaponSpecificDice", "WeaponSpecificDV", "WeaponSpecificAP", "WeaponSpecificAccuracy", "WeaponSpecificRange")) modifier += improvements.valueOf(type, guid)
+        modifier += accessories.sumOf { num(it.t("dicepool"), it.rating()) ?: 0.0 }
+        var pool = skill.pool + standardRound(modifier)
+        if (skill.specializations.isNotEmpty() && !skill.exotic && !skill.specializationsDisabled) {
+            val spec = listOf(w.t("name"), category, w.t("spec"), w.t("spec2")).filter { it.isNotEmpty() }.firstOrNull { it in skill.specializations }
+            if (spec != null) pool += specializationBonus
+        }
+        return pool
     }
 
     /** Every clip slot: the weapon's own first, then each slot a Spare Clip style accessory adds. A weapon file lists only the clips that hold something. */
