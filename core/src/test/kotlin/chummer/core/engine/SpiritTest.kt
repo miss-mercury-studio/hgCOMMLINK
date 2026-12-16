@@ -57,4 +57,37 @@ class SpiritTest {
         assertTrue(spirits.remove(guid))
         assertNotNull(Sheet.build(c, data, settings).spirits)
     }
+
+    @Test
+    fun fetteringCostsKarmaAndOneMagicAndIsUndoable() {
+        val c = magician()
+        assertTrue(CharacterFinisher.finish(c, settings, data, startingNuyen = 0).isEmpty())
+        val adv = CareerAdvancement(c, data, settings)
+        adv.log.manualKarma(100, "Reward")
+        val air = adv.spirits().options().first { it.name == "Spirit of Air" }.id
+        val a = adv.spirits().add(air, "A", force = 3, services = 0)!!
+        val b = adv.spirits().add(air, "B", force = 2, services = 0)!!
+        val mag0 = AttributeEngine.forFile(c, settings.toRuleSettings())["MAG"]!!.totalValue
+        val start = adv.log.karma
+        assertEquals(9, adv.spirits().fetteringCost(3))
+        assertTrue(adv.fetterSpirit(a))
+        assertEquals(start - 9, adv.log.karma)
+        assertEquals(mag0 - 1, AttributeEngine.forFile(c, settings.toRuleSettings())["MAG"]!!.totalValue)
+        assertTrue(adv.spirits().spirits().first { it.guid == a }.fettered)
+        assertEquals("Fettered a Spirit Spirit of Air", adv.log.entries().last().reason)
+        // Only one spirit can be fettered.
+        assertFalse(adv.fetterSpirit(b))
+        assertEquals(start - 9, adv.log.karma)
+        // Undo frees it, gives the karma and the Magic back.
+        assertTrue(adv.log.undo(adv.log.entries().last().guid))
+        assertEquals(start, adv.log.karma)
+        assertEquals(mag0, AttributeEngine.forFile(c, settings.toRuleSettings())["MAG"]!!.totalValue)
+        assertFalse(adv.spirits().spirits().first { it.guid == a }.fettered)
+        // Not enough karma: nothing changes. Removing a fettered spirit gives the Magic back.
+        assertTrue(adv.fetterSpirit(a))
+        assertTrue(adv.spirits().remove(a))
+        assertEquals(mag0, AttributeEngine.forFile(c, settings.toRuleSettings())["MAG"]!!.totalValue)
+        adv.log.manualKarma(-adv.log.karma, "Spend all")
+        assertFalse(adv.fetterSpirit(b))
+    }
 }

@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +40,12 @@ import chummer.core.engine.Sheet
 @Composable
 internal fun Overview(s: Sheet, vm: AppViewModel, portrait: androidx.compose.ui.graphics.ImageBitmap? = null) {
     val creation = s.karmaLedger != null
+    // The number whose breakdown is open, by its key in the sheet's breakdowns.
+    var explained by remember { mutableStateOf<String?>(null) }
+    explained?.let { key -> s.breakdowns[key]?.let { BreakdownDialog(it) { explained = null } } }
+    // A number that opens its breakdown when tapped.
+    @Composable fun Tap(key: String, label: String, value: String, modifier: Modifier, accent: androidx.compose.ui.graphics.Color = Quicksilver) =
+        Stat(label, value, modifier.clickable(onClickLabel = "Show how $label is made up") { explained = key }, accent)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -55,18 +64,22 @@ internal fun Overview(s: Sheet, vm: AppViewModel, portrait: androidx.compose.ui.
         Section("Vitals", collapsible = true, whenFolded = "Init ${s.initiativeValue}+${s.initiativeDice}d6  Armor ${s.armor.general}  Soak ${s.soak}") {
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Stat("Initiative", "${s.initiativeValue} + ${s.initiativeDice}d6", Modifier.weight(1.4f))
-                    Stat("Physical", s.physicalCM.toString(), Modifier.weight(1f), DrainAmber)
-                    Stat("Stun", s.stunCM.toString(), Modifier.weight(1f), DrainAmber)
+                    Tap("Initiative", "Initiative", "${s.initiativeValue} + ${s.initiativeDice}d6", Modifier.weight(1.4f))
+                    Tap("Physical", "Physical", s.physicalCM.toString(), Modifier.weight(1f), DrainAmber)
+                    Tap("Stun", "Stun", s.stunCM.toString(), Modifier.weight(1f), DrainAmber)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Stat("Armor", s.armor.general.toString(), Modifier.weight(1.4f))
-                    Stat("Soak", s.soak.toString(), Modifier.weight(1f))
+                    Tap("Soak", "Soak", s.soak.toString(), Modifier.weight(1f))
                     Stat("Essence", formatEssence(s.essence), Modifier.weight(1f), if (s.essence < 6.0) DrainAmber else Quicksilver)
                 }
                 val extras = buildList {
                     if (s.damage.wound != 0) add("Wounds ${s.damage.wound}")
                     s.astralInitiative?.let { add("Astral ${it.value} + ${it.dice}d6") }
+                    s.matrixInitiative?.let { m ->
+                        if (m.sameBoth) add("Matrix ${m.cold.value} + ${m.cold.dice}d6")
+                        else add("Matrix ${m.cold.value} + ${m.cold.dice}d6 cold, ${m.hot.dice}d6 hot")
+                    }
                     if (s.movement.isNotEmpty()) add("Move ${s.movement}")
                     add("Overflow ${s.cmOverflow}")
                     if (s.armor.encumbrance != 0) add("Encumbrance ${s.armor.encumbrance}")
@@ -118,9 +131,9 @@ internal fun Overview(s: Sheet, vm: AppViewModel, portrait: androidx.compose.ui.
 
         Section("Limits", collapsible = true, whenFolded = "${s.limits.physical} / ${s.limits.mental} / ${s.limits.social} / ${s.limits.astral}") {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Stat("Physical", s.limits.physical.toString(), Modifier.weight(1f))
-                Stat("Mental", s.limits.mental.toString(), Modifier.weight(1f))
-                Stat("Social", s.limits.social.toString(), Modifier.weight(1f))
+                Tap("Limit Physical", "Physical", s.limits.physical.toString(), Modifier.weight(1f))
+                Tap("Limit Mental", "Mental", s.limits.mental.toString(), Modifier.weight(1f))
+                Tap("Limit Social", "Social", s.limits.social.toString(), Modifier.weight(1f))
                 Stat("Astral", s.limits.astral.toString(), Modifier.weight(1f))
             }
             // Modifiers that only apply under a condition: listed, and not part of the numbers above.
@@ -300,4 +313,21 @@ private fun DamageTrack(label: String, filled: Int, size: Int, overflow: Int, th
         }
         StepButton("+", 48) { change(1) }
     }
+}
+
+/** The parts a number is made up of, one per line, with the total at the foot. */
+@Composable
+private fun BreakdownDialog(b: chummer.core.engine.DerivedStats.Breakdown, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(b.title) },
+        text = {
+            Column {
+                b.lines.forEach { Row2(it.label, it.value) }
+                HorizontalDivider(Modifier.padding(vertical = 4.dp))
+                Row2("Total", b.total.toString(), bold = true)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
 }
