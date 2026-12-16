@@ -406,13 +406,17 @@ class CareerAdvancement(
         return null
     }
 
-    /** Buy gear with nuyen: adds the item and writes a "Purchased Gear" entry. Returns its GUID, or null when it cannot be paid or priced. */
-    fun buyGear(entryId: String, rating: Int? = null, qty: Double = 1.0, extra: String = "", now: LocalDateTime = LocalDateTime.now()): String? {
-        val cost = gearCost(entryId, rating, qty) ?: return null
-        if (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, rating, qty = qty)) return null
+    /**
+     * Buy gear with nuyen: adds the item and writes a "Purchased Gear" entry. Returns its GUID, or null when it cannot be paid or priced.
+     * With [looted] (career only) the item is found rather than bought: it costs nothing, is not held back by the balance, and the entry reads "Looted Gear".
+     */
+    fun buyGear(entryId: String, rating: Int? = null, qty: Double = 1.0, extra: String = "", now: LocalDateTime = LocalDateTime.now(), looted: Boolean = false): String? {
+        val free = looted && !inCreation
+        val cost = if (free) 0.0 else gearCost(entryId, rating, qty) ?: return null
+        if (!free && (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, rating, qty = qty))) return null
         val guid = GearEditor(file, data, settings).addOrStack(entryId, rating, qty, extra)
         val name = data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty()
-        charge(cost, "Purchased Gear $name", "AddGear", guid, qty, now)
+        charge(cost, (if (free) "Looted Gear " else "Purchased Gear ") + name, "AddGear", guid, qty, now)
         return guid
     }
 
@@ -552,14 +556,15 @@ class CareerAdvancement(
     fun vehicleCost(entryId: String): Double? = data[entryId]?.element?.takeIf { it.tagName == "vehicle" }?.let { GearEditor.unitCost(it, 0) }
 
     /** Buy a vehicle or drone (with the mods and gear it comes with); returns its GUID, or null when it cannot be paid for or is over the creation availability limit. */
-    fun buyVehicle(entryId: String, now: LocalDateTime = LocalDateTime.now()): String? {
+    fun buyVehicle(entryId: String, now: LocalDateTime = LocalDateTime.now(), looted: Boolean = false): String? {
         val pack = data as? chummer.core.DataPack ?: return null
         val editor = VehicleEditor(file, pack)
         if (editor.problem(entryId) != null) return null
-        val cost = vehicleCost(entryId) ?: return null
-        if (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, null)) return null
+        val free = looted && !inCreation
+        val cost = if (free) 0.0 else vehicleCost(entryId) ?: return null
+        if (!free && (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, null))) return null
         val guid = editor.add(entryId)
-        charge(cost, "Purchased Vehicle " + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddVehicle", guid, 0.0, now)
+        charge(cost, (if (free) "Looted Vehicle " else "Purchased Vehicle ") + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddVehicle", guid, 0.0, now)
         return guid
     }
 
@@ -634,23 +639,25 @@ class CareerAdvancement(
         return guid
     }
 
-    fun buyArmor(entryId: String, rating: Int? = null, now: LocalDateTime = LocalDateTime.now()): String? {
+    fun buyArmor(entryId: String, rating: Int? = null, now: LocalDateTime = LocalDateTime.now(), looted: Boolean = false): String? {
         val editor = ArmorWeaponEditor(file, data)
         if (editor.armorProblem(entryId) != null) return null
-        val cost = armorCost(entryId, rating) ?: return null
-        if (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, rating)) return null
+        val free = looted && !inCreation
+        val cost = if (free) 0.0 else armorCost(entryId, rating) ?: return null
+        if (!free && (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, rating))) return null
         val guid = editor.addArmor(entryId, rating)
-        charge(cost, "Purchased Armor " + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddArmor", guid, 0.0, now)
+        charge(cost, (if (free) "Looted Armor " else "Purchased Armor ") + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddArmor", guid, 0.0, now)
         return guid
     }
 
-    fun buyWeapon(entryId: String, now: LocalDateTime = LocalDateTime.now()): String? {
+    fun buyWeapon(entryId: String, now: LocalDateTime = LocalDateTime.now(), looted: Boolean = false): String? {
         val editor = ArmorWeaponEditor(file, data)
         if (editor.weaponProblem(entryId) != null) return null
-        val cost = weaponCost(entryId) ?: return null
-        if (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, 0)) return null
+        val free = looted && !inCreation
+        val cost = if (free) 0.0 else weaponCost(entryId) ?: return null
+        if (!free && (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, 0))) return null
         val guid = editor.addWeapon(entryId)
-        charge(cost, "Purchased Weapon " + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddWeapon", guid, 0.0, now)
+        charge(cost, (if (free) "Looted Weapon " else "Purchased Weapon ") + data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty(), "AddWeapon", guid, 0.0, now)
         return guid
     }
 
