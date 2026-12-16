@@ -7,6 +7,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ## [Unreleased]
 
 ### Added
+- **Copy a character for Roll20 from the character menu, then paste it into the Chummer Import box on the Shadowrun 5e sheet in your Roll20 game.** It carries your attributes, skills, qualities, spells and condition monitors; gear, weapons, armor and vehicles are not included yet.
 - **You can fetter a spirit from its edit sheet: it costs karma (its Force times 3), takes one point off Magic while fettered, only one spirit can be fettered, and the karma entry can be undone.**
 ### Changed
 - **A car, bike or other vehicle that is not a drone now counts its mod slots by kind (Powertrain, Protection, Weapons, Body, Electromagnetic, Cosmetic), as Rigger 5 does, and flags any kind that is over its limit.** Drones still show one pool of slots.
