@@ -6,6 +6,9 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Fixed
+- **Infected qualities now give their critter powers, and the bonuses of a few more qualities and items are applied** (extra nuyen, free knowledge skill points, spell and attribute karma costs, availability). Fewer entries say "not applied yet".
+
 ## [0.4.0] - 2026-12-02
 
 ### Added
