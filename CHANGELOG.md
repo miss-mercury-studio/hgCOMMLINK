@@ -7,6 +7,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ## [Unreleased]
 
 ### Added
+- **The Paragon quality now works: pick a paragon and it is listed on the Qualities tab with its choices, and a mentor spirit has a Mentor's Mask switch.**
 - **A character in creation is now stopped from finishing when cyberware or bioware uses more capacity than the item has, or is at a grade the settings ban, as Chummer does.** The review names the items.
 - **A character in creation is now stopped from finishing when an active skill has more than one specialization, as Chummer does.**
 - **A character in creation is now stopped from finishing when a contact is worth more than 7 points, as Chummer does.** With Friends in High Places, contacts of connection 8 or more may go higher, up to four times Charisma in all.
