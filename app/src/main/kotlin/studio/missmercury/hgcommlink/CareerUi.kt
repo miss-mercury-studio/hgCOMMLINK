@@ -201,6 +201,8 @@ fun BuyGearDialog(kind: String, vm: AppViewModel, nuyen: String, vehicleGuid: St
             else -> vm.gearCost(o.id, r, q)
         }
         val have = nuyen.toDoubleOrNull() ?: 0.0
+        // Over the availability limit in creation: either a Restricted Gear slot covers it, or it cannot be bought.
+        val availNote = if (kind == "gear" || kind == "weapon" || kind == "armor" || kind == "vehicle") vm.availabilityNote(o.id, r, q ?: 1.0) else null
         TerminalSheet(o.name, onDismiss = { chosen = null }) { close ->
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (hasRating) NumberStepper("Rating", rating, { rating = it }, min = maxOf(o.min, 1), max = o.max)
@@ -215,13 +217,14 @@ fun BuyGearDialog(kind: String, vm: AppViewModel, nuyen: String, vehicleGuid: St
                     },
                     style = MaterialTheme.typography.labelSmall, color = if (cost == null || cost > have) DrainAmber else MutedSilver,
                 )
+                availNote?.let { (text, ok) -> Text(text, style = MaterialTheme.typography.labelSmall, color = if (ok) MutedSilver else DrainAmber) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TerminalButton("Cancel", close, Modifier.weight(1f))
                     TerminalButton("Buy", {
                         close(); chosen = null
                         when (kind) { "weapon" -> vm.buyWeapon(o.id); "vehicle" -> vm.buyVehicle(o.id); "armor" -> vm.buyArmor(o.id, r); else -> if (vehicleGuid != null) vm.buyVehicleGear(vehicleGuid, o.id, r, q!!, weaponType.ifBlank { whatFor.trim() }) else vm.buyGear(o.id, r, q!!, weaponType.ifBlank { whatFor.trim() }) }
                         onDismiss()
-                    }, Modifier.weight(1f), filled = true, enabled = cost != null && q != null && q > 0 && cost <= have && (o.ammoFor.isEmpty() || weaponType.isNotBlank()) && (!o.askFor || whatFor.isNotBlank()))
+                    }, Modifier.weight(1f), filled = true, enabled = cost != null && q != null && q > 0 && cost <= have && availNote?.second != false && (o.ammoFor.isEmpty() || weaponType.isNotBlank()) && (!o.askFor || whatFor.isNotBlank()))
                 }
             }
         }
@@ -592,15 +595,16 @@ fun ArmorGearDialog(armorGuid: String, room: Double, vm: AppViewModel, nuyen: St
 
 /** Pick gear to plug into another gear item (what its categories and capacity allow), choose a rating, and pay. */
 @Composable
-fun GearPluginDialog(parentGuid: String, parentName: String, vm: AppViewModel, nuyen: String, onDismiss: () -> Unit) {
-    val options = remember(parentGuid) { vm.gearPluginOptions(parentGuid) }
+fun GearPluginDialog(parentGuid: String, parentName: String, vm: AppViewModel, nuyen: String, inWare: Boolean = false, onDismiss: () -> Unit) {
+    val options = remember(parentGuid, inWare) { if (inWare) vm.wareGearOptions(parentGuid) else vm.gearPluginOptions(parentGuid) }
+    val room = if (inWare) vm.wareGearRoom(parentGuid) else null
     val items = remember(options) {
         options.map { o ->
             PickItem(o.id, o.name, listOfNotNull(o.category, o.armorCapacity?.let { "capacity %.0f".format(it) }, o.cost?.let { "¥" + formatNuyen(it) } ?: "price not readable yet").joinToString("  ·  "), o.category, warn = o.cost == null || o.unsupported.isNotEmpty())
         }
     }
     var chosen by remember { mutableStateOf<chummer.core.engine.GearOption?>(null) }
-    PickerSheet("Plug into $parentName", items, onPick = { id -> chosen = options.first { it.id == id } }, note = if (options.isEmpty()) "Nothing fits in this item." else "You have ¥${money(nuyen)}.", keepOpenFor = { true }, onDismiss = onDismiss)
+    PickerSheet(if (inWare) "Fit into $parentName" else "Plug into $parentName", items, onPick = { id -> chosen = options.first { it.id == id } }, note = if (options.isEmpty()) "Nothing fits in this item." else "You have ¥${money(nuyen)}." + (room?.let { "  Room left: ${"%.0f".format(java.util.Locale.ROOT, it)}." } ?: ""), keepOpenFor = { true }, onDismiss = onDismiss)
     chosen?.let { o ->
         val hasRating = o.maxRating > 0
         var rating by remember(o.id) { mutableStateOf(if (hasRating) maxOf(o.minRating, 1).toString() else "") }
@@ -618,7 +622,7 @@ fun GearPluginDialog(parentGuid: String, parentName: String, vm: AppViewModel, n
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TerminalButton("Cancel", close, Modifier.weight(1f))
-                    TerminalButton("Buy", { close(); chosen = null; vm.buyGearPlugin(parentGuid, o.id, r, whatFor.trim()); onDismiss() }, Modifier.weight(1f), filled = true, enabled = cost != null && cost <= have && (!o.needsRestricted || whatFor.isNotBlank()))
+                    TerminalButton("Buy", { close(); chosen = null; if (inWare) vm.buyWareGear(parentGuid, o.id, r, whatFor.trim()) else vm.buyGearPlugin(parentGuid, o.id, r, whatFor.trim()); onDismiss() }, Modifier.weight(1f), filled = true, enabled = cost != null && cost <= have && (!o.needsRestricted || whatFor.isNotBlank()))
                 }
             }
         }
