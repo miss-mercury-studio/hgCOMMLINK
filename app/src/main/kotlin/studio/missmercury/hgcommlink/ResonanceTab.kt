@@ -80,7 +80,9 @@ internal fun Resonance(s: Sheet, vm: AppViewModel) {
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TerminalButton(if (full) "Forms full" else "+ Form", { if (!full) adding = true }, Modifier.weight(1f))
-            TerminalButton(if (section.sprites.count { it.bound } >= section.spriteLimit) "Sprites full" else "+ Sprite", { if (section.sprites.count { it.bound } < section.spriteLimit) addingSprite = true }, Modifier.weight(1f))
+            val spritesFull = section.sprites.count { it.bound } >= section.spriteLimit
+            // In career a sprite can still be compiled when the registered limit is reached; it is then added unregistered.
+            TerminalButton(if (spritesFull && !career) "Sprites spritesFull" else if (spritesFull) "+ Sprite (unregistered)" else "+ Sprite", { if (!spritesFull || career) addingSprite = true }, Modifier.weight(1f))
         }
     }
     if (adding) {
