@@ -37,6 +37,8 @@ interface BonusObjects {
     /** Gear named in a bonus; free unless [fullCost]. [parentGuid] is a gear item this one is added under. [sourceGuid] is the item that grants it. */
     fun addGear(sourceGuid: String, name: String, category: String, rating: Int, qty: Double, fullCost: Boolean, parentGuid: String?): String?
     fun addMentorSpirit(name: String): MentorRef?
+    /** A paragon (paragons.xml) added the same way as a mentor spirit; null when the paragon is unknown. */
+    fun addParagon(name: String): MentorRef? = null
     /** An adept power added with no levels of its own (free levels follow); null when the character is not an adept or the power is unknown. */
     fun addPower(name: String): PowerRef?
     fun addContact(loyalty: Int, connection: Int, group: Boolean, readOnly: Boolean): String?
@@ -445,6 +447,14 @@ object BonusHandlers {
             if (ctx.choice.isEmpty()) return@put
             val mentor = objects.addMentorSpirit(ctx.choice) ?: return@put
             out += improvement(ctx, "MentorSpirit", mentor.id, 0.0, mentor.guid)
+        }
+
+        // A paragon the user picks: kept like a mentor spirit, with the marker improvement typed Paragon.
+        put("selectparagon") { _, ctx, _, out ->
+            val objects = ctx.objects ?: return@put
+            if (ctx.choice.isEmpty()) return@put
+            val paragon = objects.addParagon(ctx.choice) ?: return@put
+            out += improvement(ctx, "Paragon", paragon.id, 0.0, paragon.guid)
         }
 
         // Adept powers the item gives for free: the user picks one for each `selectpower` node (the choice lists them in order, "A, B").

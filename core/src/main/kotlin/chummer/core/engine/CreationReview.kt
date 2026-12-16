@@ -47,6 +47,7 @@ data class CreationReview(val problems: List<String>, val warnings: List<String>
                 if (nuyen.unreadable.isNotEmpty()) warnings += "Prices not counted yet: " + nuyen.unreadable.take(5).joinToString() + if (nuyen.unreadable.size > 5) ", ..." else ""
                 problems += availabilityProblems(c, settings, data)
             }
+            problems += WareCheck.problems(c.root.child("cyberwares"), settings.bool("enforcecapacity"), settings.bannedWareGrades)
             // Chummer asks to confirm when free points are left over; they are lost.
             PointsLedger.of(c, data, settings = settings)?.let { p ->
                 // More free points spent than the priorities give stops finishing (Chummer's "over allotted ... point limit"). The app's own
@@ -69,7 +70,7 @@ data class CreationReview(val problems: List<String>, val warnings: List<String>
                 problems, warnings,
                 notChecked = listOf(
                     "prototype transhuman rules",
-                    "cyberware capacity", "drone and vehicle rules",
+                    "drone and vehicle rules", "capacity of gear fitted in ware",
                 ),
             )
         }
