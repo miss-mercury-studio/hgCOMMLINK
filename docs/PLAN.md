@@ -57,7 +57,7 @@ An Android app (Kotlin, Compose) for creating and managing Shadowrun 5e characte
 - **Data pack:** Chummer XML unmodified, plus the English language file. Parse into indexed stores and cache the result. Fallback if parsing is too slow: build a binary or SQLite cache at install time.
 - **Character storage:** `.chum5` files in a user-visible folder through the Storage Access Framework. XML is the source of truth. Room holds only a cache.
 - **Unknown XML is preserved** on import and export so desktop-only features are not deleted.
-- **Update path:** a `sync-chummer` script pulls upstream `data/` and `lang/`, runs the golden tests, and reports divergences. Pin the upstream commit per release. Read `appversion` and `minimumappversion` from imported files and warn when a file is newer than the engine supports.
+- **Update path:** `tools/sync_chummer.py` (`status`, `pin`) shows what changed in upstream `data/` and `lang/` since the pin and warns when the target is newer than the engine is checked against; the pin is `chummer-pin.txt`; running the tests on the new pin and reporting divergences is still by hand (`tools/data_sets.py gate`). Still to do: read `appversion`/`minimumappversion` from imported files in the app. Original plan: a `sync-chummer` script pulls upstream `data/` and `lang/`, runs the golden tests, and reports divergences. Pin the upstream commit per release. Read `appversion` and `minimumappversion` from imported files and warn when a file is newer than the engine supports.
 - **Overrides** go in a separate layer, like Chummer's `customdata`. Never edit upstream data files.
 
 ## Milestones
