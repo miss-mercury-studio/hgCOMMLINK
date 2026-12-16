@@ -8,7 +8,7 @@ import kotlin.math.ceil
  * lift and carry, and the simple attribute-sum pools. Formulas follow Shadowrun 5e and were
  * checked against Chummer's own print output (see GoldenExportDerivedTest).
  *
- * Not yet covered: matrix and astral initiative, armor and the armor-based resistance pools,
+ * Not yet covered: armor and the armor-based resistance pools,
  * movement, and limit modifiers that depend on a condition.
  */
 class DerivedStats(
