@@ -6,6 +6,9 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Added
+- **The creation review now checks vehicles and drones: it stops you finishing with a vehicle or mod over the availability limit, or more mod slots used than the vehicle has.**
+
 ## [0.4.0] - 2026-12-02
 
 ### Added

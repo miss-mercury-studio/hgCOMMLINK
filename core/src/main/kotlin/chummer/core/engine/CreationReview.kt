@@ -44,6 +44,7 @@ data class CreationReview(val problems: List<String>, val warnings: List<String>
                 if (nuyen.remaining < -0.004) problems += "Nuyen overspent by ¥" + "%,d".format(Math.round(-nuyen.remaining))
                 if (nuyen.unreadable.isNotEmpty()) warnings += "Prices not counted yet: " + nuyen.unreadable.take(5).joinToString() + if (nuyen.unreadable.size > 5) ", ..." else ""
                 problems += availabilityProblems(c, settings, data)
+                problems += vehicleProblems(c, settings, data)
             }
             // Chummer asks to confirm when free points are left over; they are lost.
             PointsLedger.of(c, data, settings = settings)?.let { p ->
@@ -67,7 +68,7 @@ data class CreationReview(val problems: List<String>, val warnings: List<String>
                 problems, warnings,
                 notChecked = listOf(
                     "skill limits per metatype and group", "contact limits", "prototype transhuman rules",
-                    "cyberware capacity", "drone and vehicle rules",
+                    "cyberware capacity", "vehicle weapon mounts and illegal drone downgrades",
                 ),
             )
         }
