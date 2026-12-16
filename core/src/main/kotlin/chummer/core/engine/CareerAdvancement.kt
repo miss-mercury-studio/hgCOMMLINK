@@ -402,14 +402,14 @@ class CareerAdvancement(
     fun gearBlockReason(entryId: String, rating: Int? = null, qty: Double = 1.0): String? {
         val cost = gearCost(entryId, rating, qty) ?: return "The price of that item cannot be worked out yet"
         if (cost > nuyenLeft() + 0.004) return "Not enough nuyen"
-        if (availabilityBlocked(entryId, rating)) return "Its availability is over the limit of ${settings.int("availability", 12)} for a new character"
+        if (availabilityBlocked(entryId, rating, qty = qty)) return "Its availability is over the limit of ${settings.int("availability", 12)} for a new character"
         return null
     }
 
     /** Buy gear with nuyen: adds the item and writes a "Purchased Gear" entry. Returns its GUID, or null when it cannot be paid or priced. */
     fun buyGear(entryId: String, rating: Int? = null, qty: Double = 1.0, extra: String = "", now: LocalDateTime = LocalDateTime.now()): String? {
         val cost = gearCost(entryId, rating, qty) ?: return null
-        if (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, rating)) return null
+        if (cost > nuyenLeft() + 0.004 || availabilityBlocked(entryId, rating, qty = qty)) return null
         val guid = GearEditor(file, data, settings).addOrStack(entryId, rating, qty, extra)
         val name = data[entryId]?.element?.child("name")?.textContent?.trim().orEmpty()
         charge(cost, "Purchased Gear $name", "AddGear", guid, qty, now)
@@ -429,13 +429,37 @@ class CareerAdvancement(
         if (inCreation) NuyenLedger.sync(file, settings, data) else log.add("Nuyen", -cost, reason, kind, objectId = guid, qty = qty, now = now)
     }
 
-    /** Creation only: an item whose availability is over the settings' limit cannot be bought (Chummer does not limit career purchases). */
-    private fun availabilityBlocked(entryId: String, rating: Int?, extra: Int = 0): Boolean {
-        if (!inCreation) return false
+    /**
+     * Creation only: an item whose availability is over the settings' limit cannot be bought (Chummer does not limit career purchases),
+     * unless a Restricted Gear slot with a high enough cap is still free for it (one per piece for gear). An item whose availability
+     * starts with "+" is added to its host's availability instead and is judged with the host in the review.
+     */
+    private fun availabilityBlocked(entryId: String, rating: Int?, extra: Int = 0, qty: Double = 1.0): Boolean = availabilityOver(entryId, rating, extra, qty) == Over.BLOCKED
+
+    private enum class Over { FINE, RESTRICTED, BLOCKED }
+
+    private fun availabilityOver(entryId: String, rating: Int?, extra: Int, qty: Double): Over {
+        if (!inCreation) return Over.FINE
         val avail = data[entryId]?.element?.child("avail")?.textContent.orEmpty()
+        if (avail.trim().let { it.startsWith("+") || it.startsWith("-") }) return Over.FINE
         val min = data[entryId]?.element?.child("minrating")?.textContent?.trim()?.toIntOrNull() ?: 0
-        val v = Availability.parse(avail, rating ?: 1, min) ?: return false
-        return v.number + extra > settings.int("availability", 12)
+        val v = Availability.parse(avail, rating ?: 1, min) ?: return Over.FINE
+        val number = v.number + extra
+        if (number <= settings.int("availability", 12)) return Over.FINE
+        return if (RestrictedGear.canTake(file, settings, data, number, standardRound(qty).coerceAtLeast(1))) Over.RESTRICTED else Over.BLOCKED
+    }
+
+    /**
+     * What to tell a player about an item's availability in creation: null when it is within the limit, otherwise the words and whether
+     * it can be bought (it uses a Restricted Gear slot, or nothing covers it).
+     */
+    fun availabilityNote(entryId: String, rating: Int? = null, qty: Double = 1.0, extra: Int = 0): Pair<String, Boolean>? {
+        val limit = settings.int("availability", 12)
+        return when (availabilityOver(entryId, rating, extra, qty)) {
+            Over.FINE -> null
+            Over.RESTRICTED -> "Over the availability limit of $limit: uses Restricted Gear" to true
+            Over.BLOCKED -> "Over the availability limit of $limit for a new character" to false
+        }
     }
 
     private fun gradeAvailability(entry: org.w3c.dom.Element, grade: String): Int {

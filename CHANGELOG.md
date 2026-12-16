@@ -6,6 +6,12 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Added
+- **The Restricted Gear quality now works in creation.** An item over the availability limit can be bought while you have a free slot of a high enough availability, one slot per item and per piece of gear. The buy sheet says when an item uses a slot or cannot be bought.
+
+### Fixed
+- **The creation review adds up an item's availability with the parts fitted to it.** A part whose availability starts with "+" raises the item's number, and a part with its own availability needs a slot of its own.
+
 ## [0.4.0] - 2026-12-02
 
 ### Added
