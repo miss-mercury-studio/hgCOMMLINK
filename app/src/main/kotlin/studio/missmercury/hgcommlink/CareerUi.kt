@@ -612,6 +612,8 @@ fun GearPluginDialog(parentGuid: String, parentName: String, vm: AppViewModel, n
         val cost = vm.gearCost(o.id, r, 1.0)
         val have = nuyen.toDoubleOrNull() ?: 0.0
         var whatFor by remember(o.id) { mutableStateOf("") }
+        // Gear fitted into ware can be refused for capacity; say so before the player taps Buy.
+        val blocked = if (inWare) vm.wareGearBlockReason(parentGuid, o.id, r) else null
         TerminalSheet(o.name, onDismiss = { chosen = null }) { close ->
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (o.needsRestricted) WhatFor("which license, or what it is for", whatFor, o.restrictedChoices) { whatFor = it }
@@ -620,9 +622,10 @@ fun GearPluginDialog(parentGuid: String, parentName: String, vm: AppViewModel, n
                     if (cost == null) "The price of this item cannot be worked out yet." else "Costs ¥${formatNuyen(cost)}; you have ¥${money(nuyen)}.",
                     style = MaterialTheme.typography.labelSmall, color = if (cost == null || cost > have) DrainAmber else MutedSilver,
                 )
+                if (blocked != null) Text(blocked, style = MaterialTheme.typography.labelSmall, color = DrainAmber)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TerminalButton("Cancel", close, Modifier.weight(1f))
-                    TerminalButton("Buy", { close(); chosen = null; if (inWare) vm.buyWareGear(parentGuid, o.id, r, whatFor.trim()) else vm.buyGearPlugin(parentGuid, o.id, r, whatFor.trim()); onDismiss() }, Modifier.weight(1f), filled = true, enabled = cost != null && cost <= have && (!o.needsRestricted || whatFor.isNotBlank()))
+                    TerminalButton("Buy", { close(); chosen = null; if (inWare) vm.buyWareGear(parentGuid, o.id, r, whatFor.trim()) else vm.buyGearPlugin(parentGuid, o.id, r, whatFor.trim()); onDismiss() }, Modifier.weight(1f), filled = true, enabled = cost != null && cost <= have && blocked == null && (!o.needsRestricted || whatFor.isNotBlank()))
                 }
             }
         }

@@ -144,8 +144,9 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
     fun slotsUsedBy(capacityText: String): Double =
         Regex("""^\[([0-9.]+)\]$""").find(capacityText.trim())?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
 
+    /** What the plug-ins in an item and the gear bought into it use of its capacity: both draw on the same figure, as in Chummer. */
     fun capacityUsed(parent: Element): Double =
-        parent.child("children")?.children("cyberware").orEmpty().sumOf { slotsUsedBy(it.text("capacity").orEmpty()) }
+        parent.child("children")?.children("cyberware").orEmpty().sumOf { slotsUsedBy(it.text("capacity").orEmpty()) } + gearCapacityUsed(parent)
 
     /** Why this entry cannot plug into this parent, or null: the parent must allow its category and have capacity left. */
     fun plugProblem(parentGuid: String, entryId: String): String? {
@@ -171,8 +172,10 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
         Regex("""\[([0-9.]+)\]\s*$""").find(capacityText.trim())?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
 
     /** Capacity the gear bought into an item uses. Gear that comes with the item (its parent is the item, as Chummer marks "included in parent") is free. */
-    fun gearCapacityUsed(parentGuid: String): Double =
-        findWare(parentGuid)?.child("gears")?.children("gear").orEmpty().filter { it.text("parentid")?.trim().orEmpty() != parentGuid }.sumOf { gearSlots(it.text("capacity").orEmpty()) }
+    fun gearCapacityUsed(parent: Element): Double {
+        val guid = parent.text("guid")?.trim().orEmpty()
+        return parent.child("gears")?.children("gear").orEmpty().filter { it.text("parentid")?.trim().orEmpty() != guid }.sumOf { gearSlots(it.text("capacity").orEmpty()) }
+    }
 
     /**
      * Capacity an item has for gear: its own capacity figure (Cybereyes 8). Null when it has none to count (an implanted Cyberdeck's `[4]` is what it
@@ -184,7 +187,8 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
     fun gearProblem(parentGuid: String, entryId: String): String? {
         val need = gearSlots(data[entryId]?.element?.child("capacity")?.textContent.orEmpty())
         val room = gearCapacity(parentGuid) ?: return null
-        return if (gearCapacityUsed(parentGuid) + need > room + 1e-9) "not enough capacity" else null
+        val parent = findWare(parentGuid) ?: return "no such item"
+        return if (capacityUsed(parent) + need > room + 1e-9) "not enough capacity" else null
     }
 
     /** Add a cyberware or bioware entry at a grade; returns the new item's GUID. [parentGuid] plugs it into another item. */

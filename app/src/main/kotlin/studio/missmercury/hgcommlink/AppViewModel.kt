@@ -532,6 +532,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun wareGearOptions(wareGuid: String) = open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).wareGearOptions(wareGuid) }.orEmpty()
     /** The capacity an installed item has left for gear, or null when it has no limit. */
     fun wareGearRoom(wareGuid: String) = open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).wareGearRoom(wareGuid) }
+    /** Why gear cannot be fitted into an installed item now (capacity, nuyen, availability), or null when it can. */
+    fun wareGearBlockReason(wareGuid: String, id: String, rating: Int?) = open?.takeIf { it.sheet != null }?.let { gameData.career(it.character).wareGearBlockReason(wareGuid, id, rating, 1.0) }
     fun buyWareGear(wareGuid: String, id: String, rating: Int?, extra: String = "") {
         var why: String? = null
         editCareer("Installed", "Cannot install that (nuyen, capacity or availability)", { why }) { adv, _ -> why = adv.wareGearBlockReason(wareGuid, id, rating, 1.0); adv.buyWareGear(wareGuid, id, rating, 1.0, extra) != null }

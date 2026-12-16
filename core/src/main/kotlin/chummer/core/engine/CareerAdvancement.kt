@@ -779,7 +779,7 @@ class CareerAdvancement(
     }
 
     /** The capacity an installed item has left for gear, or null when it has no limit to count. */
-    fun wareGearRoom(wareGuid: String): Double? = CyberwareEditor(file, data).let { e -> e.gearCapacity(wareGuid)?.let { it - e.gearCapacityUsed(wareGuid) } }
+    fun wareGearRoom(wareGuid: String): Double? = CyberwareEditor(file, data).let { e -> e.gearCapacity(wareGuid)?.let { cap -> e.findWare(wareGuid)?.let { cap - e.capacityUsed(it) } } }
 
     /** Why gear cannot be fitted into this item right now, in words for a player; null when it can. */
     fun wareGearBlockReason(wareGuid: String, entryId: String, rating: Int? = null, qty: Double = 1.0): String? {

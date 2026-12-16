@@ -103,6 +103,7 @@ class WareGearTest {
         assertEquals("rating 1 eyes have 4 capacity", 4.0, adv.wareGearRoom(eyes)!!, 1e-9)
         repeat(4) { assertNotNull("fits ${it + 1}", adv.buyWareGear(eyes, finder.id)) }
         assertEquals(0.0, adv.wareGearRoom(eyes)!!, 1e-9)
+        assertEquals("plug-ins and gear share the capacity", 0.0, adv.pluginCapacity()[eyes]!!, 1e-9)
         assertNull("the fifth is over", adv.buyWareGear(eyes, finder.id))
         assertEquals("Not enough capacity left in that item", adv.wareGearBlockReason(eyes, finder.id))
         assertEquals(4, held(c, eyes).size)

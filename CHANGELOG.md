@@ -8,7 +8,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ### Added
 - **The Restricted Gear quality now works in creation.** An item over the availability limit can be bought while you have a free slot of a high enough availability, one slot per item and per piece of gear. The buy sheet says when an item uses a slot or cannot be bought.
-- **An implanted Cyberdeck or Commlink can hold a deck or commlink.** Open the implant from the Ware tab and tap + Gear to buy one into it. It is listed in the implant, can be switched off, sold or removed, and goes with the implant if that is sold. It costs no essence. Cybereyes and Cyberears can hold sensors up to their capacity, and a held deck shows its Matrix figures.
+- **An implanted Cyberdeck or Commlink can hold a deck or commlink.** Open the implant from the Ware tab and tap + Gear to buy one into it. It is listed in the implant, can be switched off, sold or removed, and goes with the implant if that is sold. It costs no essence. Cybereyes and Cyberears can hold sensors up to their capacity, a held deck shows its Matrix figures, and sensors share the same capacity as plug-ins.
 
 ### Changed
 - **Tap a cyberware or bioware item to manage it in its own sheet.** Change its grade and rating (creation) or upgrade it (career), see and add its plug-ins (each opens its own sheet), and sell or remove it, all in one place instead of buttons on the card.
