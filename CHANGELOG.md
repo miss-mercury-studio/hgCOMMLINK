@@ -6,6 +6,9 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Changed
+- **A technomancer in career can compile another sprite after reaching the registered limit; it is added unregistered, and you can register it once there is room.**
+
 ## [0.4.0] - 2026-12-02
 
 ### Added
