@@ -159,6 +159,13 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
         return null
     }
 
+    /** The gear categories an installed item holds (`allowgear` in its data entry: an implanted Cyberdeck takes Cyberdecks); empty when it holds none. */
+    fun gearCategories(parentGuid: String): Set<String> {
+        val parent = findWare(parentGuid) ?: return emptySet()
+        val entry = data[parent.text("sourceid")?.trim().orEmpty()]?.element ?: return emptySet()
+        return entry.child("allowgear")?.children("gearcategory").orEmpty().map { it.textContent.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
+
     /** Add a cyberware or bioware entry at a grade; returns the new item's GUID. [parentGuid] plugs it into another item. */
     fun add(entryId: String, grade: String = "Standard", rating: Int? = null, parentGuid: String? = null, asDefault: Boolean = false): String {
         val entry = data[entryId]?.element ?: error("No cyberware with id $entryId in the game data")

@@ -595,15 +595,15 @@ fun ArmorGearDialog(armorGuid: String, room: Double, vm: AppViewModel, nuyen: St
 
 /** Pick gear to plug into another gear item (what its categories and capacity allow), choose a rating, and pay. */
 @Composable
-fun GearPluginDialog(parentGuid: String, parentName: String, vm: AppViewModel, nuyen: String, onDismiss: () -> Unit) {
-    val options = remember(parentGuid) { vm.gearPluginOptions(parentGuid) }
+fun GearPluginDialog(parentGuid: String, parentName: String, vm: AppViewModel, nuyen: String, inWare: Boolean = false, onDismiss: () -> Unit) {
+    val options = remember(parentGuid, inWare) { if (inWare) vm.wareGearOptions(parentGuid) else vm.gearPluginOptions(parentGuid) }
     val items = remember(options) {
         options.map { o ->
             PickItem(o.id, o.name, listOfNotNull(o.category, o.armorCapacity?.let { "capacity %.0f".format(it) }, o.cost?.let { "¥" + formatNuyen(it) } ?: "price not readable yet").joinToString("  ·  "), o.category, warn = o.cost == null || o.unsupported.isNotEmpty())
         }
     }
     var chosen by remember { mutableStateOf<chummer.core.engine.GearOption?>(null) }
-    PickerSheet("Plug into $parentName", items, onPick = { id -> chosen = options.first { it.id == id } }, note = if (options.isEmpty()) "Nothing fits in this item." else "You have ¥${money(nuyen)}.", keepOpenFor = { true }, onDismiss = onDismiss)
+    PickerSheet(if (inWare) "Fit into $parentName" else "Plug into $parentName", items, onPick = { id -> chosen = options.first { it.id == id } }, note = if (options.isEmpty()) "Nothing fits in this item." else "You have ¥${money(nuyen)}.", keepOpenFor = { true }, onDismiss = onDismiss)
     chosen?.let { o ->
         val hasRating = o.maxRating > 0
         var rating by remember(o.id) { mutableStateOf(if (hasRating) maxOf(o.minRating, 1).toString() else "") }
@@ -621,7 +621,7 @@ fun GearPluginDialog(parentGuid: String, parentName: String, vm: AppViewModel, n
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TerminalButton("Cancel", close, Modifier.weight(1f))
-                    TerminalButton("Buy", { close(); chosen = null; vm.buyGearPlugin(parentGuid, o.id, r, whatFor.trim()); onDismiss() }, Modifier.weight(1f), filled = true, enabled = cost != null && cost <= have && (!o.needsRestricted || whatFor.isNotBlank()))
+                    TerminalButton("Buy", { close(); chosen = null; if (inWare) vm.buyWareGear(parentGuid, o.id, r, whatFor.trim()) else vm.buyGearPlugin(parentGuid, o.id, r, whatFor.trim()); onDismiss() }, Modifier.weight(1f), filled = true, enabled = cost != null && cost <= have && (!o.needsRestricted || whatFor.isNotBlank()))
                 }
             }
         }

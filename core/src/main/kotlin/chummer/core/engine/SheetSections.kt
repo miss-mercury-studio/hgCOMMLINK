@@ -33,7 +33,9 @@ data class SheetSections(
     data class ArmorPartLine(val guid: String, val name: String, val equipped: Boolean, val isMod: Boolean)
     /** Armor grouped by equipment set; the set name (and [guid]) is empty for armor not in any set. A set with no armor still shows. */
     data class ArmorSet(val name: String, val items: List<ArmorItemLine>, val guid: String = "")
-    data class WareLine(val name: String, val grade: String, val rating: Int, val essence: Double, val isBioware: Boolean, val children: List<WareLine>, val guid: String = "", val sourceId: String = "")
+    data class WareLine(val name: String, val grade: String, val rating: Int, val essence: Double, val isBioware: Boolean, val children: List<WareLine>, val guid: String = "", val sourceId: String = "",
+        /** Gear held in the item (a deck in an implanted Cyberdeck), and whether it takes more. */
+        val gears: List<GearPartLine> = emptyList(), val takesGear: Boolean = false)
     data class GearPartLine(val guid: String, val name: String, val quantity: String, val rating: Int, val extra: String, val equipped: Boolean = true)
     data class GearLine(val name: String, val category: String, val quantity: String, val rating: Int, val children: List<String>, val guid: String = "", val loaded: Boolean = false, val mergeable: Boolean = false,
         /** The plug-ins and included items inside it, and whether more can be plugged in. */
@@ -93,10 +95,13 @@ data class SheetSections(
                 )
             }.sortedBy { if (it.name.isEmpty()) "~" else it.name }
 
+            fun wareElement(guid: String): Element? = data?.let { CyberwareEditor(c, it).findWare(guid) }
             fun ware(a: CharacterFile.Augmentation, hasParent: Boolean): WareLine = WareLine(
                 a.name, a.grade.takeIf { it != "None" }.orEmpty(), a.rating,
                 essence.calculatedEss(a, hasParent), a.improvementSource.equals("Bioware", true),
                 a.children.map { ware(it, true) }, a.guid, a.sourceId,
+                gears = wareElement(a.guid)?.child("gears")?.children("gear").orEmpty().map { p -> GearPartLine(p.t("guid"), p.t("name"), p.t("qty").removeSuffix(".0"), p.n("rating"), p.t("extra"), !p.t("equipped").equals("False", true)) },
+                takesGear = data?.get(a.sourceId)?.element?.child("allowgear")?.children()?.isNotEmpty() == true && a.guid.isNotEmpty(),
             )
             val wares = c.augmentations().map { ware(it, false) }
 
