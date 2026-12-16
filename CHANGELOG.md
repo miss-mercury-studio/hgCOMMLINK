@@ -8,12 +8,16 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ### Added
 - **Tap initiative, a condition monitor, soak or a limit on the Stats tab to see how it is made up.** The parts are listed one by one with the total at the foot. Armor and dice pools are not covered yet.
+- **Looted items in career.** When you buy gear, a weapon, armor or a vehicle, choose Looted (¥0) to add it for free. It is logged as looted and does not need the nuyen.
+- **The Paragon quality now works: pick a paragon and it is listed on the Qualities tab with its choices, and a mentor spirit has a Mentor's Mask switch.**
+- **A character in creation is now stopped from finishing when cyberware or bioware uses more capacity than the item has, or is at a grade the settings ban, as Chummer does.** The review names the items.
 - **A character in creation is now stopped from finishing when an active skill has more than one specialization, as Chummer does.**
 - **A character in creation is now stopped from finishing when a contact is worth more than 7 points, as Chummer does.** With Friends in High Places, contacts of connection 8 or more may go higher, up to four times Charisma in all.
 - **The Restricted Gear quality now works in creation.** An item over the availability limit can be bought while you have a free slot of a high enough availability, one slot per item and per piece of gear. The buy sheet says when an item uses a slot or cannot be bought.
 - **An implanted Cyberdeck or Commlink can hold a deck or commlink.** Open the implant from the Ware tab and tap + Gear to buy one into it. It is listed in the implant, can be switched off, sold or removed, and goes with the implant if that is sold. It costs no essence. Cybereyes and Cyberears can hold sensors up to their capacity, and a held deck shows its Matrix figures.
 
 ### Changed
+- **An A.I. no longer shows a Physical limit taken from Body and Strength.** It shows 0 until it has a vehicle as its home node, as Chummer does.
 - **Tap a cyberware or bioware item to manage it in its own sheet.** Change its grade and rating (creation) or upgrade it (career), see and add its plug-ins (each opens its own sheet), and sell or remove it, all in one place instead of buttons on the card.
 
 ### Fixed
