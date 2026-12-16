@@ -27,7 +27,7 @@ An Android app (Kotlin, Compose) for creating and managing Shadowrun 5e characte
 | Chummer source (read-only reference) | `C:\Users\kross\Documents\CODE\chummer5a` |
 | Example career character | `C:\Users\kross\Documents\CODE\reference\Viper_career.chum5`, with its settings and custom data in `reference\Viper_career\` (see the README there) |
 | 34 more fixture characters | `chummer5a\Chummer.Tests\TestFiles\*.chum5` |
-| Previous Android project (toolchain to reuse) | `C:\Users\kross\Documents\CODE\hg-glow` (Kotlin 2.2.20, AGP 8.13, Gradle version catalog) |
+| Previous Android project (toolchain to reuse) | `C:\Users\kross\Documents\CODE\hg-glow` (Kotlin 2.2.20, AGP 8.13 at the time, Gradle version catalog) |
 | Game data | `chummer5a\Chummer\data\*.xml` (about 96 files, 7.7 MB), `chummer5a\Chummer\lang\en-us.xml` |
 
 ## What we learned about Chummer
@@ -94,7 +94,7 @@ M0 findings (all in `core/src/test`, run with `./gradlew :core:test`):
 - [ ] Mugshot thumbnails in the list (the image is in the file, base64)
 
 Notes:
-- Compose and AndroidX versions are pinned to what builds with AGP 8.13 and compileSdk 36 (Compose BOM 2026.03.01). Current releases need AGP 9.1 and compileSdk 37; upgrading the toolchain is a separate decision.
+- Toolchain: AGP 9.1.1, Gradle 9.3.1, compileSdk and targetSdk 37, Compose BOM 2026.12.00 (upgraded 2026-12-16, issue #93). AGP 9 has Kotlin built in, so the Kotlin Android plugin is gone from the app module.
 - The list parses each file's DOM to read its summary (about 60 ms for Viper) and caches by modified time and size. Fine for now; revisit if lists get large.
 
 ### M2: Calculation engine (L), in progress
@@ -219,7 +219,6 @@ The backlog lives in [GitHub Issues](https://github.com/miss-mercury-studio/hgCO
 - Do you want to export more characters from Chummer (list in the risks above)? Each one closes golden gaps.
 - Phone check of M1 features not yet tried: share out, delete, list with several characters.
 - The real `default.xml` profile (the fixtures' original) would settle three guessed karma-ledger rules (group contacts and two quality rules).
-- Toolchain upgrade (AGP 9.1, compileSdk 37): when?
 
 ## Progress log
 
