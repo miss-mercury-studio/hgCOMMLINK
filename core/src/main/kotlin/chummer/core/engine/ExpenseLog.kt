@@ -106,7 +106,7 @@ class ExpenseLog(
 
     /** Which entries can be undone by [undo]: manual ones, and skill and attribute improvements. */
     fun canUndo(entry: ExpenseEntry): Boolean = when {
-        entry.isKarma -> entry.undoKind in setOf("ManualAdd", "ManualSubtract", "ImproveAttribute", "ImproveSkill", "AddSkill", "AddSpecialization", "AddQuality", "AddSpell", "AddMartialArt", "AddMartialArtTechnique", "AddComplexForm", "ImproveInitiateGrade", "AddMetamagic", "AddEnhancement", "AddCritterPower", "AddAIProgram", "RemoveQuality") && entry.reason != "Starting Karma"
+        entry.isKarma -> entry.undoKind in setOf("ManualAdd", "ManualSubtract", "ImproveAttribute", "ImproveSkill", "AddSkill", "AddSpecialization", "AddQuality", "AddSpell", "AddMartialArt", "AddMartialArtTechnique", "AddComplexForm", "ImproveInitiateGrade", "AddMetamagic", "AddEnhancement", "AddCritterPower", "AddAIProgram", "SpiritFettering", "RemoveQuality") && entry.reason != "Starting Karma"
         else -> entry.undoKind in setOf("ManualAdd", "ManualSubtract", "AddGear", "AddArmor", "AddWeapon", "AddWeaponAccessory", "AddArmorMod", "AddCyberware", "AddVehicle", "AddVehicleMod", "AddVehicleWare", "AddLifestyle") && entry.reason != "Starting Nuyen"
     }
 
@@ -180,6 +180,10 @@ class ExpenseLog(
         if (entry.isKarma && entry.undoKind == "AddCritterPower") {
             val d = data ?: return false
             if (!CritterPowerEditor(file, d).remove(entry.objectId)) return false
+        }
+        if (entry.isKarma && entry.undoKind == "SpiritFettering") {
+            val d = data ?: return false
+            if (!SpiritEditor(file, d, settings ?: return false).setFettered(entry.objectId, false)) return false
         }
         if (entry.isKarma && entry.undoKind == "AddAIProgram") {
             val d = data ?: return false

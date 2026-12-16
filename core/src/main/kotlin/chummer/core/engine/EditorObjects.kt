@@ -38,14 +38,18 @@ class EditorObjects(private val file: CharacterFile, private val data: GameData)
         return guid
     }
 
-    override fun addMentorSpirit(name: String): MentorRef? {
+    override fun addMentorSpirit(name: String): MentorRef? = addMentor(name, "mentors.xml", "MentorSpirit")
+
+    override fun addParagon(name: String): MentorRef? = addMentor(name, "paragons.xml", "Paragon")
+
+    private fun addMentor(name: String, dataFile: String, type: String): MentorRef? {
         val pack = data as? DataPack ?: return null
-        val entry = pack.byId.values.firstOrNull { it.file == "mentors.xml" && it.element.tagName == "mentor" && it.name == name }?.element ?: return null
+        val entry = pack.byId.values.firstOrNull { it.file == dataFile && it.element.tagName == "mentor" && it.name == name }?.element ?: return null
         fun d(tag: String) = entry.child(tag)?.textContent?.trim().orEmpty()
         val guid = UUID.randomUUID().toString()
         val m = el("mentorspirit")
         fun add(tag: String, text: String? = null) = m.appendChild(el(tag, text))
-        add("guid", guid); add("name", d("name")); add("mentortype", "MentorSpirit"); add("extra"); add("source", d("source")); add("page", d("page"))
+        add("guid", guid); add("name", d("name")); add("mentortype", type); add("extra"); add("source", d("source")); add("page", d("page"))
         add("advantage", d("advantage")); add("disadvantage", d("disadvantage")); add("mentormask", "False"); add("bonus"); add("choice1"); add("choice2"); add("notes")
         add("id", d("id"))
         (root.child("mentorspirits") ?: el("mentorspirits").also { root.appendChild(it) }).appendChild(m)

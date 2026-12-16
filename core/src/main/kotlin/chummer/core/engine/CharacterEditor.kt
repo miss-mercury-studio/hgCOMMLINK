@@ -520,7 +520,7 @@ class CharacterEditor(
     private fun removeImprovementsOf(guid: String) {
         val list = root.child("improvements") ?: return
         // A Mentor Spirit quality brought a mentor spirit with it (the marker improvement holds its GUID): the spirit and what it made go too.
-        val mentors = list.children("improvement").filter { it.text("sourcename")?.trim().equals(guid, true) && it.text("improvementttype")?.trim() == "MentorSpirit" }
+        val mentors = list.children("improvement").filter { it.text("sourcename")?.trim().equals(guid, true) && it.text("improvementttype")?.trim().let { t -> t == "MentorSpirit" || t == "Paragon" } }
             .mapNotNull { it.text("improvedname")?.trim()?.takeIf { g -> g.isNotEmpty() } }
         for (m in mentors) {
             root.child("mentorspirits")?.children("mentorspirit")?.firstOrNull { it.text("guid")?.trim().equals(m, true) }?.let { it.parentNode.removeChild(it) }
@@ -610,7 +610,7 @@ object QualityCatalog {
 
     /** Bonus nodes that need something from the user. */
     internal val CHOICE_NODES = setOf(
-        "selecttext", "selectskill", "selectweapon", "selectarmor", "selecttradition", "selectmentorspirit", "selectquality",
+        "selecttext", "selectskill", "selectweapon", "selectarmor", "selecttradition", "selectmentorspirit", "selectparagon", "selectquality",
         "selectattributes", "hardwires", "selectrestricted",
     )
 
@@ -623,6 +623,7 @@ object QualityCatalog {
         val node = bonus?.children().orEmpty().firstOrNull { it.tagName.lowercase() in CHOICE_NODES } ?: return emptyList()
         return when (node.tagName.lowercase()) {
             "selectmentorspirit" -> names(data, "mentors.xml", "mentor")
+            "selectparagon" -> names(data, "paragons.xml", "mentor")
             "selecttradition" -> TraditionCatalog.list(data).map { it.name }.distinct().sorted()
             "selectskill", "hardwires" -> names(data, "skills.xml", "skill", "skills")
             "selectquality" -> node.children("quality").map { it.textContent.trim() }
