@@ -6,6 +6,8 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Changed
+- **A technomancer in career can compile another sprite after reaching the registered limit; it is added unregistered, and you can register it once there is room.**
 ### Fixed
 - **Cyberware suites now come with all their parts: the left and right limbs are installed on the right side, and the Reflex Recorders come with their skills.**
 - **Cyberware and bioware that give a bonus as a pair, such as Cyberfins, Skates and Hand Webbing, now give it once both sides are installed, and lose it when one is removed.**
