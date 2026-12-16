@@ -76,6 +76,10 @@ internal fun Overview(s: Sheet, vm: AppViewModel, portrait: androidx.compose.ui.
                 val extras = buildList {
                     if (s.damage.wound != 0) add("Wounds ${s.damage.wound}")
                     s.astralInitiative?.let { add("Astral ${it.value} + ${it.dice}d6") }
+                    s.matrixInitiative?.let { m ->
+                        if (m.sameBoth) add("Matrix ${m.cold.value} + ${m.cold.dice}d6")
+                        else add("Matrix ${m.cold.value} + ${m.cold.dice}d6 cold, ${m.hot.dice}d6 hot")
+                    }
                     if (s.movement.isNotEmpty()) add("Move ${s.movement}")
                     add("Overflow ${s.cmOverflow}")
                     if (s.armor.encumbrance != 0) add("Encumbrance ${s.armor.encumbrance}")

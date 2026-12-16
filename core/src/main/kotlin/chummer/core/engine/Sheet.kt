@@ -80,6 +80,8 @@ data class Sheet(
     val damage: DamageLine = DamageLine(0, 0, 0, 0, 0, 0, 3),
     /** Astral initiative (score and dice) for a character with magic; null otherwise. */
     val astralInitiative: DerivedStats.Initiative? = null,
+    /** Matrix initiative (cold and hot sim) from the active commlink, or an A.I.'s home node; null when there is none. */
+    val matrixInitiative: Matrix.Result? = null,
     /** How the main numbers are made up, by the label the sheet shows ("Initiative", "Physical", "Stun", "Soak" and the limits as "Limit Physical" and so on). */
     val breakdowns: Map<String, DerivedStats.Breakdown> = emptyMap(),
 ) {
@@ -188,6 +190,7 @@ data class Sheet(
                     stunRecovery = if (isAI) 0 else d.stunCMNaturalRecovery,
                 ),
                 astralInitiative = if (magic) d.astralInitiative(wound) else null,
+                matrixInitiative = Matrix.of(c.root, set, attrs, settings, isAI, wound),
                 breakdowns = mapOf(
                     "Initiative" to d.initiativeBreakdown(wound), "Physical" to d.physicalMonitorBreakdown(), "Stun" to d.stunMonitorBreakdown(),
                     "Soak" to DerivedStats.Breakdown(
