@@ -159,8 +159,36 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
         return null
     }
 
+    /** The gear categories an installed item holds (`allowgear` in its data entry: an implanted Cyberdeck takes Cyberdecks); empty when it holds none. */
+    fun gearCategories(parentGuid: String): Set<String> {
+        val parent = findWare(parentGuid) ?: return emptySet()
+        val entry = data[parent.text("sourceid")?.trim().orEmpty()]?.element ?: return emptySet()
+        return entry.child("allowgear")?.children("gearcategory").orEmpty().map { it.textContent.trim() }.filter { it.isNotEmpty() }.toSet()
+    }
+
+    /** What a gear item uses of the item it is fitted in: the number in its capacity's brackets (`[1]`, or the part after the slash in `4/[1]`); none otherwise. */
+    fun gearSlots(capacityText: String): Double =
+        Regex("""\[([0-9.]+)\]\s*$""").find(capacityText.trim())?.groupValues?.get(1)?.toDoubleOrNull() ?: 0.0
+
+    /** Capacity the gear bought into an item uses. Gear that comes with the item (its parent is the item, as Chummer marks "included in parent") is free. */
+    fun gearCapacityUsed(parentGuid: String): Double =
+        findWare(parentGuid)?.child("gears")?.children("gear").orEmpty().filter { it.text("parentid")?.trim().orEmpty() != parentGuid }.sumOf { gearSlots(it.text("capacity").orEmpty()) }
+
+    /**
+     * Capacity an item has for gear: its own capacity figure (Cybereyes 8). Null when it has none to count (an implanted Cyberdeck's `[4]` is what it
+     * takes of the head, not room for anything), which Chummer treats as no limit.
+     */
+    fun gearCapacity(parentGuid: String): Double? = findWare(parentGuid)?.let { capacityOf(it) }?.takeIf { it > 0 }
+
+    /** Why this gear cannot be fitted into this item beyond its category, or null: it must fit in the capacity left. */
+    fun gearProblem(parentGuid: String, entryId: String): String? {
+        val need = gearSlots(data[entryId]?.element?.child("capacity")?.textContent.orEmpty())
+        val room = gearCapacity(parentGuid) ?: return null
+        return if (gearCapacityUsed(parentGuid) + need > room + 1e-9) "not enough capacity" else null
+    }
+
     /** Add a cyberware or bioware entry at a grade; returns the new item's GUID. [parentGuid] plugs it into another item. */
-    fun add(entryId: String, grade: String = "Standard", rating: Int? = null, parentGuid: String? = null, asDefault: Boolean = false): String {
+    fun add(entryId: String, grade: String = "Standard", rating: Int? = null, parentGuid: String? = null, asDefault: Boolean = false, forced: String = ""): String {
         val entry = data[entryId]?.element ?: error("No cyberware with id $entryId in the game data")
         require(entry.tagName == "cyberware" || entry.tagName == "bioware") { "Not cyberware or bioware" }
         val parent = parentGuid?.let { findWare(it) ?: error("No installed item with that GUID") }
@@ -169,16 +197,17 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
         fun d(tag: String) = entry.child(tag)?.textContent?.trim().orEmpty()
         val bio = isBio(entry)
         val guid = UUID.randomUUID().toString()
-        val forced = d("forcegrade")
-        val usedGrade = if (parent != null) parent.text("grade")?.trim().orEmpty().ifEmpty { grade } else if (forced.isNotEmpty()) forced else grade
+        val forcedGrade = d("forcegrade")
+        val usedGrade = if (parent != null) parent.text("grade")?.trim().orEmpty().ifEmpty { grade } else if (forcedGrade.isNotEmpty()) forcedGrade else grade
         val chosen = ratingFor(entry, rating, parent)
-        val g = wareElement(entryId, entry, guid, usedGrade, chosen, range(entry, parent).second > 0, asDefault, parentGuid)
+        val g = wareElement(entryId, entry, guid, usedGrade, chosen, range(entry, parent).second > 0, asDefault, parentGuid, forced)
         val list = if (parent != null) (parent.child("children") ?: el("children").also { parent.appendChild(it) })
         else (root.child("cyberwares") ?: el("cyberwares").also { root.appendChild(it) })
         g.appendChild(el("sortorder", list.children("cyberware").size.toString()))
         list.appendChild(g)
 
-        applyBonus(entry, guid, chosen)
+        applyBonus(entry, guid, chosen, forced)
+        refreshPairBonuses()
 
         // Gear the data lists comes with the item; subsystems come installed as plug-ins.
         val gearNodes = entry.child("gears")?.children("usegear").orEmpty()
@@ -188,9 +217,10 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
             val ge = GearEditor(file, data)
             for (u in gearNodes) ge.addUseGear(u, container, guid)
         }
-        for (sub in entry.child("subsystems")?.children("cyberware").orEmpty()) {
-            val subId = findNamed(entry.tagName, sub.text("name")?.trim().orEmpty()) ?: continue
-            add(subId, usedGrade, sub.text("rating")?.trim()?.toIntOrNull(), parentGuid = guid, asDefault = true)
+        for (sub in entry.child("subsystems")?.children().orEmpty().filter { it.tagName == "cyberware" || it.tagName == "bioware" }) {
+            val subId = findNamed(sub.tagName, sub.text("name")?.trim().orEmpty()) ?: continue
+            // A part the data fixes the choice for (Left or Right, a skill) is installed with that choice made.
+            add(subId, usedGrade, sub.text("rating")?.trim()?.toIntOrNull(), parentGuid = guid, asDefault = true, forced = sub.text("forced")?.trim().orEmpty())
         }
         return guid
     }
@@ -199,21 +229,21 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
      * The saved element for one cyberware entry at a grade and rating, in the layout Chummer writes, not yet placed anywhere (the caller appends it and
      * adds its `sortorder`). [hasRange] is whether the entry has a rating range here; [asDefault] marks an item that comes free with its parent.
      */
-    internal fun wareElement(entryId: String, entry: Element, guid: String, usedGrade: String, chosen: Int, hasRange: Boolean, asDefault: Boolean, parentGuid: String?): Element {
+    internal fun wareElement(entryId: String, entry: Element, guid: String, usedGrade: String, chosen: Int, hasRange: Boolean, asDefault: Boolean, parentGuid: String?, forced: String = ""): Element {
         fun d(tag: String) = entry.child(tag)?.textContent?.trim().orEmpty()
         val bio = isBio(entry)
-        val forced = d("forcegrade")
+        val forcedGrade = d("forcegrade")
         val g = el("cyberware")
         fun add(tag: String, text: String? = null) = g.appendChild(el(tag, text))
         fun flag(tag: String) = if (d(tag).equals("True", true)) "True" else "False"
         add("guid", guid); add("sourceid", entryId.lowercase()); add("name", d("name")); add("category", d("category"))
         add("limbslot", d("limbslot")); add("limbslotcount", d("limbslotcount").ifEmpty { "1" }); add("inheritattributes", "False")
         add("ess", d("ess")); add("capacity", d("capacity")); add("avail", d("avail")); add("cost", if (asDefault) "0" else d("cost")); add("weight", d("weight")); add("source", d("source")); add("page", d("page"))
-        add("parentid", if (asDefault) parentGuid else ""); add("hasmodularmount", d("hasmodularmount")); add("plugsintomodularmount", d("plugsintomodularmount")); add("blocksmounts", d("blocksmounts")); add("forced")
+        add("parentid", if (asDefault) parentGuid else ""); add("hasmodularmount", d("hasmodularmount")); add("plugsintomodularmount", d("plugsintomodularmount")); add("blocksmounts", d("blocksmounts")); add("forced", forced)
         add("rating", chosen.toString()); add("minagility", d("minagility").ifEmpty { "3" }); add("minstrength", d("minstrength").ifEmpty { "3" })
         add("minrating", savedLimit(d("minrating"))); add("maxrating", if (hasRange) savedLimit(d("rating")) else ""); add("ratinglabel", "String_Rating"); add("subsystems", d("subsystems"))
-        add("wirelesson", "False"); add("grade", usedGrade); add("location"); add("extra"); add("suite", "False"); add("stolen", "False")
-        add("essdiscount", "0"); add("extraessadditivemultiplier", "0"); add("extraessmultiplicativemultiplier", "1"); add("forcegrade", forced)
+        add("wirelesson", "False"); add("grade", usedGrade); add("location"); add("extra", forced); add("suite", "False"); add("stolen", "False")
+        add("essdiscount", "0"); add("extraessadditivemultiplier", "0"); add("extraessmultiplicativemultiplier", "1"); add("forcegrade", forcedGrade)
         add("matrixcmfilled", "0"); add("matrixcmbonus", "0"); add("prototypetranshuman", "False")
         for (tag in listOf("bonus", "pairbonus", "wirelessbonus", "wirelesspairbonus")) {
             val node = entry.child(tag)
@@ -233,11 +263,11 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
     }
 
     /** Write the improvements an item's bonus grants at [rating]. */
-    private fun applyBonus(entry: Element, guid: String, rating: Int) {
+    private fun applyBonus(entry: Element, guid: String, rating: Int, choice: String = "") {
         val bonus = entry.child("bonus")
         if (bonus == null || bonus.children().isEmpty()) return
         val bio = isBio(entry)
-        val result = BonusHandlers.apply(bonus, BonusContext(if (bio) "Bioware" else "Cyberware", guid, maxOf(rating, 1), "", entry.child("name")?.textContent?.trim().orEmpty(), objects = EditorObjects(file, data)))
+        val result = BonusHandlers.apply(bonus, BonusContext(if (bio) "Bioware" else "Cyberware", guid, maxOf(rating, 1), choice, entry.child("name")?.textContent?.trim().orEmpty(), objects = EditorObjects(file, data)))
         val imps = root.child("improvements") ?: el("improvements").also { root.appendChild(it) }
         for (imp in result.improvements) imps.appendChild(ImprovementWriter.toElement(doc, imp))
     }
@@ -252,8 +282,50 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
         item.child("rating")?.textContent = rating.toString()
         val imps = root.child("improvements")
         if (imps != null) for (i in imps.children("improvement").filter { it.text("sourcename")?.trim().equals(guid, true) }) imps.removeChild(i)
-        applyBonus(entry, guid, rating)
+        applyBonus(entry, guid, rating, item.text("forced")?.trim().orEmpty())
+        refreshPairBonuses()
         return true
+    }
+
+    /** Every installed item, plug-ins included, parents before their plug-ins and in the order the character holds them (the order they were bought). */
+    private fun allWare(): List<Element> {
+        val out = ArrayList<Element>()
+        fun walk(list: Element?) { for (w in list?.children("cyberware").orEmpty()) { out += w; walk(w.child("children")) } }
+        walk(root.child("cyberwares"))
+        return out
+    }
+
+    /**
+     * Gives each completed pair of ware its `pairbonus`, and takes it off again when a side goes. Chummer applies the bonus once per pair, when the second
+     * side is installed: an item counts the other items before it that its `pairinclude` names (itself, unless `includeself="False"`) and has the same
+     * choice, and takes its bonus when that count is odd. Limbs with a side (Left or Right) that pair only with themselves need a partner on the other side.
+     * The improvements are named with the item's GUID and `Pair`, as Chummer names them, and are rebuilt from the installed ware each time.
+     */
+    fun refreshPairBonuses() {
+        val ware = allWare()
+        val imps = root.child("improvements")
+        val own = ware.mapNotNull { it.text("guid")?.trim()?.lowercase()?.plus("pair") }.toSet()
+        if (imps != null) for (i in imps.children("improvement").filter { it.text("sourcename")?.trim()?.lowercase() in own }) imps.removeChild(i)
+        for ((index, item) in ware.withIndex()) {
+            val bonus = item.child("pairbonus")
+            if (bonus == null || bonus.children().isEmpty()) continue
+            val name = item.text("name")?.trim().orEmpty()
+            val include = item.child("pairinclude")
+            val names = HashSet<String>()
+            if (include == null || include.getAttribute("includeself") != "False") names += name
+            include?.children("name")?.forEach { names += it.textContent.trim() }
+            val extra = item.text("extra")?.trim().orEmpty()
+            val side = item.text("location")?.trim().orEmpty()
+            val partners = ware.subList(0, index).filter { it.text("name")?.trim() in names && it.text("extra")?.trim().orEmpty() == extra }
+            val complete = if (side.isNotEmpty() && names.all { it == name }) partners.sumOf { if (it.text("location")?.trim().orEmpty() != side) 1 else -1 } > 0
+            else partners.size % 2 == 1
+            if (!complete) continue
+            val guid = item.text("guid")?.trim().orEmpty()
+            val rating = maxOf(item.text("rating")?.trim()?.toIntOrNull() ?: 1, 1)
+            val result = BonusHandlers.apply(bonus, BonusContext(item.text("improvementsource")?.trim().orEmpty().ifEmpty { "Cyberware" }, guid + "Pair", rating, extra, name, objects = EditorObjects(file, data)))
+            val list = root.child("improvements") ?: el("improvements").also { root.appendChild(it) }
+            for (imp in result.improvements) list.appendChild(ImprovementWriter.toElement(doc, imp))
+        }
     }
 
     private fun findNamed(tag: String, name: String): String? =
@@ -269,9 +341,11 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
             val ids = HashSet<String>()
             fun walk(e: Element) { e.text("guid")?.trim()?.let { ids += it.lowercase() }; for (c in e.children()) if (c.tagName != "bonus") walk(c) }
             walk(node)
-            for (i in imps.children("improvement").filter { it.text("sourcename")?.trim()?.lowercase() in ids }) imps.removeChild(i)
+            val withPairs = ids + ids.map { it + "pair" }
+            for (i in imps.children("improvement").filter { it.text("sourcename")?.trim()?.lowercase() in withPairs }) imps.removeChild(i)
         }
         node.parentNode.removeChild(node)
+        refreshPairBonuses()
         return true
     }
 }

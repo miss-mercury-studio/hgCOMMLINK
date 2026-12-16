@@ -119,6 +119,46 @@ class NewPriorityCharacterTest {
     }
 
     @Test
+    fun aContactWorthMoreThanSevenPointsStopsFinishing() {
+        val none = emptyList<String>()
+        assertEquals(none, highContactProblems(listOf(4 to 7, 3 to 4), friendsInHighPlaces = false, cha = 3))
+        assertEquals(listOf(HIGH_CONTACT), highContactProblems(listOf(4 to 8), false, 3))
+        // Friends in High Places: connection 8 and up may pass 7 within 4 x Charisma, a smaller connection may not.
+        assertEquals(none, highContactProblems(listOf(8 to 12), true, 3))
+        assertEquals(listOf(HIGH_CONTACT), highContactProblems(listOf(8 to 13), true, 3))
+        assertEquals(listOf(HIGH_CONTACT), highContactProblems(listOf(8 to 8, 9 to 8, 10 to 8), true, 3))
+        assertEquals(listOf(HIGH_CONTACT), highContactProblems(listOf(7 to 8), true, 3))
+
+        val choice = PriorityChoice("D", "A", "E", "B", "C", "Mundane", true)
+        val c = NewCharacter.createPriority(data, settings, NewCharacterRequest(name = "T", metatypeId = human()), choice)
+        val doc = c.root.ownerDocument
+        val contacts = c.root.child("contacts") ?: doc.createElement("contacts").also { c.root.appendChild(it) }
+        fun contact(connection: Int, loyalty: Int, free: Boolean = false) = doc.createElement("contact").also { e ->
+            mapOf("connection" to connection, "loyalty" to loyalty, "free" to (if (free) "True" else "False")).forEach { (k, v) ->
+                e.appendChild(doc.createElement(k).also { it.textContent = v.toString() })
+            }
+            contacts.appendChild(e)
+        }
+        contact(4, 3)
+        assertTrue(HIGH_CONTACT !in CreationReview.of(c, settings, data).problems)
+        contact(5, 3)
+        assertTrue(HIGH_CONTACT in CreationReview.of(c, settings, data).problems)
+        // A free contact costs no points, so it is never too high.
+        contacts.removeChild(contacts.lastChild)
+        contact(9, 9, free = true)
+        assertTrue(HIGH_CONTACT !in CreationReview.of(c, settings, data).problems)
+    }
+
+    @Test
+    fun anActiveSkillWithTwoSpecializationsStopsFinishing() {
+        assertEquals(emptyList<String>(), extraSpecializationProblems(listOf("Pistols" to listOf("Revolvers"), "Running" to emptyList())))
+        assertEquals(
+            listOf("One or more Active Skills have more than one Specialization:\nPistols (Revolvers, Tasers)\nRunning (Sprinting)"),
+            extraSpecializationProblems(listOf("Pistols" to listOf("Revolvers", "Tasers"), "Running" to listOf("Sprinting"), "Sneaking" to emptyList())),
+        )
+    }
+
+    @Test
     fun tooManyAttributesAtTheirMaximumStopFinishing() {
         val choice = PriorityChoice("D", "A", "E", "B", "C", "Mundane", true)
         val c = NewCharacter.createPriority(data, settings, NewCharacterRequest(name = "T", metatypeId = human()), choice)

@@ -50,4 +50,26 @@ class MentorTest {
         assertTrue(ed.mentors().isEmpty())
         assertTrue(Improvement.parseAll(c.root).none { it.source == "MentorSpirit" })
     }
+
+    @Test
+    fun aParagonIsKeptLikeAMentorAndTheMaskFlagCanBeSet() {
+        val c = CharacterIo.readFile(File(ref, "Viper_career.chum5"))
+        val paragon = data.byId.values.first { it.file == "paragons.xml" && it.element.tagName == "mentor" }.name!!
+        val id = data.byId.entries.first { it.value.file == "qualities.xml" && it.value.name == "Paragon" }.key
+        val quality = CharacterEditor(c, data, settings = null).addQuality(id, extra = paragon)
+        val ed = MentorEditor(c, data)
+        val line = ed.mentors().single()
+        assertEquals(paragon, line.name)
+        assertTrue(line.paragon)
+        assertFalse(line.mask)
+        assertTrue(ed.setMask(line.guid, true))
+        assertTrue(ed.mentors().single().mask)
+        assertTrue(ed.setMask(line.guid, false))
+        assertFalse(ed.mentors().single().mask)
+        assertFalse(ed.setMask("no-such-guid", true))
+        // Taking the quality away takes the paragon and what it made.
+        assertTrue(CharacterEditor(c, data, settings = null).removeItem(quality))
+        assertTrue(ed.mentors().isEmpty())
+        assertTrue(Improvement.parseAll(c.root).none { it.source == "MentorSpirit" || it.type == "Paragon" })
+    }
 }

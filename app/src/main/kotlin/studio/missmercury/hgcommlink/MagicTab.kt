@@ -47,7 +47,7 @@ internal fun Magic(s: Sheet, vm: AppViewModel) {
     var more by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        s.powers?.let { pp -> adeptPowerItems(pp, vm) { addingPower = true } }
+        s.powers?.let { pp -> adeptPowerItems(pp, vm, s.isCareer) { addingPower = true } }
         s.initiation?.let { initiationItems(it, vm, { initiating = true }, { pickingMeta = true }, { pickingArt = true }, { more = it }) }
         if (showMagician) item {
             Section("Tradition") {
@@ -93,7 +93,8 @@ internal fun Magic(s: Sheet, vm: AppViewModel) {
             item { TerminalButton("+ Spirit", { addingSpirit = true }, Modifier.fillMaxWidth().padding(vertical = 8.dp), enabled = sec.maxForce > 0) }
         }
     }
-    if (creation && showMagician) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Creation adds spells for free points; career pays karma (the picker shows the price).
+    if ((creation || s.isCareer) && showMagician) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TerminalButton("+ Spell", { addingSpell = true }, Modifier.weight(1f))
         TerminalButton("+ Prep", { addingPreparation = true }, Modifier.weight(1f))
     }
