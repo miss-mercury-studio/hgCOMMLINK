@@ -179,6 +179,7 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
         list.appendChild(g)
 
         applyBonus(entry, guid, chosen)
+        refreshPairBonuses()
 
         // Gear the data lists comes with the item; subsystems come installed as plug-ins.
         val gearNodes = entry.child("gears")?.children("usegear").orEmpty()
@@ -253,7 +254,49 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
         val imps = root.child("improvements")
         if (imps != null) for (i in imps.children("improvement").filter { it.text("sourcename")?.trim().equals(guid, true) }) imps.removeChild(i)
         applyBonus(entry, guid, rating)
+        refreshPairBonuses()
         return true
+    }
+
+    /** Every installed item, plug-ins included, parents before their plug-ins and in the order the character holds them (the order they were bought). */
+    private fun allWare(): List<Element> {
+        val out = ArrayList<Element>()
+        fun walk(list: Element?) { for (w in list?.children("cyberware").orEmpty()) { out += w; walk(w.child("children")) } }
+        walk(root.child("cyberwares"))
+        return out
+    }
+
+    /**
+     * Gives each completed pair of ware its `pairbonus`, and takes it off again when a side goes. Chummer applies the bonus once per pair, when the second
+     * side is installed: an item counts the other items before it that its `pairinclude` names (itself, unless `includeself="False"`) and has the same
+     * choice, and takes its bonus when that count is odd. Limbs with a side (Left or Right) that pair only with themselves need a partner on the other side.
+     * The improvements are named with the item's GUID and `Pair`, as Chummer names them, and are rebuilt from the installed ware each time.
+     */
+    fun refreshPairBonuses() {
+        val ware = allWare()
+        val imps = root.child("improvements")
+        val own = ware.mapNotNull { it.text("guid")?.trim()?.lowercase()?.plus("pair") }.toSet()
+        if (imps != null) for (i in imps.children("improvement").filter { it.text("sourcename")?.trim()?.lowercase() in own }) imps.removeChild(i)
+        for ((index, item) in ware.withIndex()) {
+            val bonus = item.child("pairbonus")
+            if (bonus == null || bonus.children().isEmpty()) continue
+            val name = item.text("name")?.trim().orEmpty()
+            val include = item.child("pairinclude")
+            val names = HashSet<String>()
+            if (include == null || include.getAttribute("includeself") != "False") names += name
+            include?.children("name")?.forEach { names += it.textContent.trim() }
+            val extra = item.text("extra")?.trim().orEmpty()
+            val side = item.text("location")?.trim().orEmpty()
+            val partners = ware.subList(0, index).filter { it.text("name")?.trim() in names && it.text("extra")?.trim().orEmpty() == extra }
+            val complete = if (side.isNotEmpty() && names.all { it == name }) partners.sumOf { if (it.text("location")?.trim().orEmpty() != side) 1 else -1 } > 0
+            else partners.size % 2 == 1
+            if (!complete) continue
+            val guid = item.text("guid")?.trim().orEmpty()
+            val rating = maxOf(item.text("rating")?.trim()?.toIntOrNull() ?: 1, 1)
+            val result = BonusHandlers.apply(bonus, BonusContext(item.text("improvementsource")?.trim().orEmpty().ifEmpty { "Cyberware" }, guid + "Pair", rating, extra, name, objects = EditorObjects(file, data)))
+            val list = root.child("improvements") ?: el("improvements").also { root.appendChild(it) }
+            for (imp in result.improvements) list.appendChild(ImprovementWriter.toElement(doc, imp))
+        }
     }
 
     private fun findNamed(tag: String, name: String): String? =
@@ -269,9 +312,11 @@ class CyberwareEditor(private val file: CharacterFile, private val data: GameDat
             val ids = HashSet<String>()
             fun walk(e: Element) { e.text("guid")?.trim()?.let { ids += it.lowercase() }; for (c in e.children()) if (c.tagName != "bonus") walk(c) }
             walk(node)
-            for (i in imps.children("improvement").filter { it.text("sourcename")?.trim()?.lowercase() in ids }) imps.removeChild(i)
+            val withPairs = ids + ids.map { it + "pair" }
+            for (i in imps.children("improvement").filter { it.text("sourcename")?.trim()?.lowercase() in withPairs }) imps.removeChild(i)
         }
         node.parentNode.removeChild(node)
+        refreshPairBonuses()
         return true
     }
 }

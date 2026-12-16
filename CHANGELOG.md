@@ -6,6 +6,9 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Fixed
+- **Cyberware and bioware that give a bonus as a pair, such as Cyberfins, Skates and Hand Webbing, now give it once both sides are installed, and lose it when one is removed.**
+
 ## [0.4.0] - 2026-12-02
 
 ### Added
