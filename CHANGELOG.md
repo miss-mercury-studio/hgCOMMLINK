@@ -6,6 +6,8 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+### Fixed
+- **Infected qualities now give their critter powers, and the bonuses of a few more qualities and items are applied** (extra nuyen, free knowledge skill points, spell and attribute karma costs, availability). Fewer entries say "not applied yet".
 ### Added
 - **Copy a character for Roll20 from the character menu, then paste it into the Chummer Import box on the Shadowrun 5e sheet in your Roll20 game.** It carries your attributes, skills, qualities, spells and condition monitors; gear, weapons, armor and vehicles are not included yet.
 - **You can fetter a spirit from its edit sheet: it costs karma (its Force times 3), takes one point off Magic while fettered, only one spirit can be fettered, and the karma entry can be undone.**

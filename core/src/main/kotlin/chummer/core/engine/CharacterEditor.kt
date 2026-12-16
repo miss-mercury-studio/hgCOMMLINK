@@ -526,6 +526,13 @@ class CharacterEditor(
             root.child("mentorspirits")?.children("mentorspirit")?.firstOrNull { it.text("guid")?.trim().equals(m, true) }?.let { it.parentNode.removeChild(it) }
             for (i in list.children("improvement")) if (i.text("sourcename")?.trim().equals(m, true) && i.text("improvementsource")?.trim() == "MentorSpirit") list.removeChild(i)
         }
+        // Critter powers the item gave (Infected qualities) go with it, and so do the improvements they made.
+        val powers = list.children("improvement").filter { it.text("sourcename")?.trim().equals(guid, true) && it.text("improvementttype")?.trim() == "CritterPower" }
+            .mapNotNull { it.text("improvedname")?.trim()?.takeIf { g -> g.isNotEmpty() } }
+        for (p in powers) {
+            root.child("critterpowers")?.children("critterpower")?.firstOrNull { it.text("guid")?.trim().equals(p, true) }?.let { it.parentNode.removeChild(it) }
+            for (i in list.children("improvement")) if (i.text("sourcename")?.trim().equals(p, true) && i.text("improvementsource")?.trim() == "CritterPower") list.removeChild(i)
+        }
         for (i in list.children("improvement")) {
             if (i.text("sourcename")?.trim().equals(guid, true)) list.removeChild(i)
         }

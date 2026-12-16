@@ -85,6 +85,16 @@ class EditorObjects(private val file: CharacterFile, private val data: GameData)
         return guid
     }
 
+    override fun addCritterPower(name: String, rating: Int, extra: String): String? {
+        val pack = data as? DataPack ?: return null
+        val id = pack.byId.entries.firstOrNull { it.value.file == "critterpowers.xml" && it.value.element.tagName == "power" && it.value.name == name }?.key ?: return null
+        val editor = CritterPowerEditor(file, data)
+        val guid = editor.add(id, rating, extra, given = true) ?: return null
+        // Chummer marks powers an item gives with grade -1.
+        root.child("critterpowers")?.children("critterpower")?.firstOrNull { it.text("guid")?.trim() == guid }?.child("grade")?.textContent = "-1"
+        return guid
+    }
+
     override fun addContact(loyalty: Int, connection: Int, group: Boolean, readOnly: Boolean): String? {
         val guid = UUID.randomUUID().toString()
         val c = el("contact")
