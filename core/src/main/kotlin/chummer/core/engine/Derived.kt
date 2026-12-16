@@ -8,7 +8,7 @@ import kotlin.math.ceil
  * lift and carry, and the simple attribute-sum pools. Formulas follow Shadowrun 5e and were
  * checked against Chummer's own print output (see GoldenExportDerivedTest).
  *
- * Not yet covered: matrix and astral initiative, armor and the armor-based resistance pools,
+ * Not yet covered: armor and the armor-based resistance pools,
  * movement, and limit modifiers that depend on a condition.
  */
 class DerivedStats(
@@ -22,7 +22,8 @@ class DerivedStats(
 
     private fun third(x: Double) = ceil(x / 3.0 - 1e-9).toInt()
 
-    val limitPhysical: Int get() = third(attr("STR") * 2.0 + attr("BOD") + attr("REA")) + improvement("PhysicalLimit")
+    /** An A.I.'s Physical limit is its home node vehicle's Handling, so 0 without one (home nodes are not tracked here); `isAI` is set below. */
+    val limitPhysical: Int get() = if (isAI) 0 else third(attr("STR") * 2.0 + attr("BOD") + attr("REA")) + improvement("PhysicalLimit")
     val limitMental: Int get() = third(attr("LOG") * 2.0 + attr("INT") + attr("WIL")) + improvement("MentalLimit")
     val limitSocial: Int get() = third(attr("CHA") * 2.0 + attr("WIL") + essence) + improvement("SocialLimit")
     val limitAstral: Int get() = maxOf(limitMental, limitSocial)
@@ -40,6 +41,66 @@ class DerivedStats(
     /** Astral initiative as Chummer prints it: twice Intuition plus the wound modifier, with the settings' astral initiative dice (3 by default). */
     fun astralInitiative(wound: Int): Initiative =
         Initiative(attr("INT") * 2 + wound, minOf(settings.int("minastralinitiativedice", 3), settings.int("maxastralinitiativedice", 3)))
+
+    /** How a number is made up: its parts in order, then the total. Lines with a zero bonus are left out. */
+    class Breakdown(val title: String, val lines: List<Line>, val total: Int) {
+        class Line(val label: String, val value: String) {
+            constructor(label: String, value: Int) : this(label, value.toString())
+        }
+    }
+
+    private fun bonus(value: Int) = if (value != 0) listOf(Breakdown.Line("Bonuses (gear, ware, qualities, spells)", value)) else emptyList()
+
+    /** The breakdown of a limit: the weighted attributes, the division by three (rounded up) and the improvements. */
+    private fun limitBreakdown(title: String, parts: List<Triple<String, Int, Int>>, total: Int, bonus: Int): Breakdown {
+        val sum = parts.sumOf { it.second * it.third }
+        return Breakdown(
+            title,
+            parts.map { (label, value, weight) -> Breakdown.Line(label + if (weight != 1) " x$weight" else "", value * weight) } +
+                Breakdown.Line("Sum divided by 3, rounded up", ceil(sum / 3.0 - 1e-9).toInt()) + bonus(bonus),
+            total,
+        )
+    }
+
+    fun physicalLimitBreakdown() = limitBreakdown("Physical limit", listOf(Triple("Strength", attr("STR"), 2), Triple("Body", attr("BOD"), 1), Triple("Reaction", attr("REA"), 1)), limitPhysical, improvement("PhysicalLimit"))
+    fun mentalLimitBreakdown() = limitBreakdown("Mental limit", listOf(Triple("Logic", attr("LOG"), 2), Triple("Intuition", attr("INT"), 1), Triple("Willpower", attr("WIL"), 1)), limitMental, improvement("MentalLimit"))
+
+    /** The social limit adds Essence, as a decimal, to the sum before dividing by three. */
+    fun socialLimitBreakdown(): Breakdown {
+        val sum = attr("CHA") * 2.0 + attr("WIL") + essence
+        return Breakdown(
+            "Social limit",
+            listOf(
+                Breakdown.Line("Charisma x2", attr("CHA") * 2), Breakdown.Line("Willpower", attr("WIL")),
+                Breakdown.Line("Essence", "%.2f".format(essence)),
+                Breakdown.Line("Sum divided by 3, rounded up", ceil(sum / 3.0 - 1e-9).toInt()),
+            ) + bonus(improvement("SocialLimit")),
+            limitSocial,
+        )
+    }
+
+    /** Initiative: Reaction plus Intuition plus improvements, less any wound modifier ([wound], zero or negative). Dice are 1 plus extra dice. */
+    fun initiativeBreakdown(wound: Int) = Breakdown(
+        "Initiative",
+        listOf(Breakdown.Line("Reaction", attr("REA")), Breakdown.Line("Intuition", attr("INT"))) + bonus(improvement("Initiative")) +
+            (if (wound != 0) listOf(Breakdown.Line("Wound modifier", wound)) else emptyList()),
+        initiative.value + wound,
+    )
+
+    fun physicalMonitorBreakdown(): Breakdown {
+        val stat = if (isAI) "DEP" else "BOD"
+        return Breakdown(
+            "Physical condition monitor",
+            listOf(Breakdown.Line("Base", 8), Breakdown.Line((if (isAI) "Depth" else "Body") + " ${attr(stat)} halved, rounded up", ceil(attr(stat) / 2.0).toInt())) + bonus(improvement("PhysicalCM")),
+            physicalCM,
+        )
+    }
+
+    fun stunMonitorBreakdown() = Breakdown(
+        "Stun condition monitor",
+        listOf(Breakdown.Line("Base", 8), Breakdown.Line("Willpower ${attr("WIL")} halved, rounded up", ceil(attr("WIL") / 2.0).toInt())) + bonus(improvement("StunCM")),
+        stunCM,
+    )
 
     /** Set for an A.I.: its physical track is the Core monitor (8 + half Depth, rounded up) and it has no stun track (Chummer gives it the home node's matrix monitor, which is not tracked here). */
     var isAI: Boolean = false

@@ -47,7 +47,7 @@ internal fun Magic(s: Sheet, vm: AppViewModel) {
     var more by remember { mutableStateOf<String?>(null) }
     Column(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        s.powers?.let { pp -> adeptPowerItems(pp, vm) { addingPower = true } }
+        s.powers?.let { pp -> adeptPowerItems(pp, vm, s.isCareer) { addingPower = true } }
         s.initiation?.let { initiationItems(it, vm, { initiating = true }, { pickingMeta = true }, { pickingArt = true }, { more = it }) }
         if (showMagician) item {
             Section("Tradition") {
@@ -85,7 +85,7 @@ internal fun Magic(s: Sheet, vm: AppViewModel) {
                 Row(Modifier.fillMaxWidth().clickable { editingSpirit = sp.guid }.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(sp.name + if (sp.critterName.isNotBlank()) " \"${sp.critterName}\"" else "", fontWeight = FontWeight.Bold)
-                        Small("force ${sp.force}  ·  ${sp.services} services  ·  ${if (sp.bound) "bound" else "not bound"}")
+                        Small("force ${sp.force}  ·  ${sp.services} services  ·  ${if (sp.bound) "bound" else "not bound"}${if (sp.fettered) "  �  fettered" else ""}")
                     }
                     StepButton("×", 36) { vm.removeSpirit(sp.guid) }
                 }
@@ -93,7 +93,8 @@ internal fun Magic(s: Sheet, vm: AppViewModel) {
             item { TerminalButton("+ Spirit", { addingSpirit = true }, Modifier.fillMaxWidth().padding(vertical = 8.dp), enabled = sec.maxForce > 0) }
         }
     }
-    if (creation && showMagician) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Creation adds spells for free points; career pays karma (the picker shows the price).
+    if ((creation || s.isCareer) && showMagician) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TerminalButton("+ Spell", { addingSpell = true }, Modifier.weight(1f))
         TerminalButton("+ Prep", { addingPreparation = true }, Modifier.weight(1f))
     }
@@ -144,6 +145,10 @@ internal fun SpriteSheet(sp: chummer.core.engine.SpriteLine, maxLevel: Int, care
             StepButton("+", 44) { tasks++ }
         }
         if (career || spirit) ChoiceChips(if (spirit) "Bound" else "Registered", listOf("Yes" to "Yes", "No" to "No"), registered, { registered = it })
+        if (spirit) {
+            if (sp.fettered) TerminalButton("Free from fetter (Magic comes back)", { vm.unfetterSpirit(sp.guid); close() }, Modifier.fillMaxWidth().padding(top = 8.dp))
+            else TerminalButton("Fetter (${vm.fetteringCost(sp.force)} karma, costs 1 Magic)", { vm.fetterSpirit(sp.guid); close() }, Modifier.fillMaxWidth().padding(top = 8.dp))
+        }
         TerminalButton("Save", { if (spirit) vm.updateSpirit(sp.guid, name.trim(), level, tasks, registered == "Yes") else vm.updateSprite(sp.guid, name.trim(), level, tasks, registered == "Yes"); close() }, Modifier.fillMaxWidth().padding(vertical = 12.dp), filled = true)
     }
 }
