@@ -7,6 +7,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ## [Unreleased]
 
 ### Added
+- **Looted items in career.** When you buy gear, a weapon, armor or a vehicle, choose Looted (¥0) to add it for free. It is logged as looted and does not need the nuyen.
 - **The Paragon quality now works: pick a paragon and it is listed on the Qualities tab with its choices, and a mentor spirit has a Mentor's Mask switch.**
 - **A character in creation is now stopped from finishing when cyberware or bioware uses more capacity than the item has, or is at a grade the settings ban, as Chummer does.** The review names the items.
 - **A character in creation is now stopped from finishing when an active skill has more than one specialization, as Chummer does.**
