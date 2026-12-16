@@ -51,7 +51,10 @@ internal fun WeaponSheet(
 
     TerminalSheet(w.name, onDismiss, accent = CriticalRed, tall = true) { close ->
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            TelemetryStrip(listOf("DAMAGE" to w.damage, "AP" to w.ap, "ACC" to w.accuracy, "RC" to w.rc), accent = CriticalRed)
+            TelemetryStrip(listOfNotNull("DAMAGE" to w.damage, "AP" to w.ap, "ACC" to w.accuracy, "RC" to w.rc, w.pool?.let { "POOL" to it.toString() }), accent = CriticalRed)
+            if (w.pool != null) Text(
+                "Pool: ${w.poolSkill} with its specialization and bonus dice. Wireless and smartlink dice are not counted.", style = MaterialTheme.typography.labelSmall, color = MutedSilver,
+            )
             if (w.loadedAmmo.isNotBlank()) Text(
                 "Firing ${ammoLabel(w.loadedAmmo)}: its bonuses are in the damage and AP above.", style = MaterialTheme.typography.labelSmall, color = MutedSilver,
             )

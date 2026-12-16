@@ -11,7 +11,12 @@ import org.w3c.dom.Element
 data class MentorChoiceSet(val set: Int, val options: List<String>, val chosen: String)
 
 /** A mentor spirit on the character with its advantage and disadvantage text and the choices it offers. */
-data class MentorLine(val guid: String, val name: String, val advantage: String, val disadvantage: String, val sets: List<MentorChoiceSet>)
+data class MentorLine(val guid: String, val name: String, val advantage: String, val disadvantage: String, val sets: List<MentorChoiceSet>,
+    /** True for a paragon (paragons.xml) rather than a mentor spirit. */
+    val paragon: Boolean = false,
+    /** The mentor spirit is taken with a Mentor's Mask (the flag Chummer keeps as `mentormask`). */
+    val mask: Boolean = false,
+)
 
 /**
  * Mentor spirits and paragons: the advantage choices. Chummer keeps, in the `mentorspirit` element, the mentor's own `bonus`, and the
@@ -38,7 +43,8 @@ class MentorEditor(private val file: CharacterFile, private val data: GameData) 
             val pick = choices.firstOrNull { setOf(it) == s && chosen != null && sameBonus(it.child("bonus"), chosen) }?.text("name")?.trim().orEmpty()
             MentorChoiceSet(s, options, pick)
         }
-        MentorLine(m.text("guid").orEmpty().trim(), m.text("name").orEmpty().trim(), m.text("advantage").orEmpty().trim(), m.text("disadvantage").orEmpty().trim(), sets)
+        MentorLine(m.text("guid").orEmpty().trim(), m.text("name").orEmpty().trim(), m.text("advantage").orEmpty().trim(), m.text("disadvantage").orEmpty().trim(), sets,
+            paragon = m.text("mentortype")?.trim() == "Paragon", mask = m.text("mentormask")?.trim().equals("True", true))
     }
 
     private fun sameBonus(a: Element?, b: Element): Boolean {
@@ -65,12 +71,20 @@ class MentorEditor(private val file: CharacterFile, private val data: GameData) 
         return true
     }
 
+    /** Set or clear the Mentor's Mask flag of the spirit [guid]; false when there is no such spirit. */
+    fun setMask(guid: String, mask: Boolean): Boolean {
+        val m = find(guid) ?: return false
+        val tag = m.child("mentormask") ?: el("mentormask").also { m.appendChild(it) }
+        tag.textContent = if (mask) "True" else "False"
+        return true
+    }
+
     /** Remove the spirit's improvements and make them again from its bonus and chosen choices. */
     fun rebuild(guid: String) {
         val m = find(guid) ?: return
         val entry = entryOf(m)
         val imps = root.child("improvements") ?: el("improvements").also { root.appendChild(it) }
-        imps.children("improvement").filter { it.text("improvementsource")?.trim() == "MentorSpirit" && it.text("sourcename")?.trim().equals(guid, true) && it.text("improvementttype")?.trim() != "MentorSpirit" }
+        imps.children("improvement").filter { it.text("improvementsource")?.trim() == "MentorSpirit" && it.text("sourcename")?.trim().equals(guid, true) && it.text("improvementttype")?.trim().let { t -> t != "MentorSpirit" && t != "Paragon" } }
             .forEach { imps.removeChild(it) }
         val name = m.text("name")?.trim().orEmpty()
         val nodes = listOfNotNull(entry?.child("bonus"), m.child("choice1"), m.child("choice2")).filter { it.children().isNotEmpty() }
