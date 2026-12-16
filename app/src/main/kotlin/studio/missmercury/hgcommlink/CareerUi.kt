@@ -160,7 +160,7 @@ private fun FilteredChoiceList(label: String, choices: List<String>, selected: S
  * With a [vehicleGuid], gear is bought for that vehicle and goes in it.
  */
 @Composable
-fun BuyGearDialog(kind: String, vm: AppViewModel, nuyen: String, vehicleGuid: String? = null, onDismiss: () -> Unit) {
+fun BuyGearDialog(kind: String, vm: AppViewModel, nuyen: String, vehicleGuid: String? = null, inCareer: Boolean = false, onDismiss: () -> Unit) {
     class Opt(val id: String, val name: String, val category: String, val cost: Double?, val avail: String, val min: Int, val max: Int, val note: String?, val blocked: Boolean, val ammoFor: List<String> = emptyList(), val askFor: Boolean = false, val choices: List<String> = emptyList())
     val options = remember(kind) {
         when (kind) {
@@ -201,6 +201,10 @@ fun BuyGearDialog(kind: String, vm: AppViewModel, nuyen: String, vehicleGuid: St
             else -> vm.gearCost(o.id, r, q)
         }
         val have = nuyen.toDoubleOrNull() ?: 0.0
+        // In career, an item that was found rather than bought costs nothing. Only the four top-level kinds support it (not vehicle gear).
+        val canLoot = inCareer && vehicleGuid == null
+        var looted by remember(o.id) { mutableStateOf(false) }
+        val isLooted = canLoot && looted
         // Over the availability limit in creation: either a Restricted Gear slot covers it, or it cannot be bought.
         val availNote = if (kind == "gear" || kind == "weapon" || kind == "armor" || kind == "vehicle") vm.availabilityNote(o.id, r, q ?: 1.0) else null
         TerminalSheet(o.name, onDismiss = { chosen = null }) { close ->
@@ -209,22 +213,24 @@ fun BuyGearDialog(kind: String, vm: AppViewModel, nuyen: String, vehicleGuid: St
                 if (o.askFor) WhatFor("which license, or what it is for", whatFor, o.choices) { whatFor = it }
                 if (o.ammoFor.isNotEmpty()) ChoiceChips("Weapon type", o.ammoFor.map { it to it }, weaponType.ifBlank { null }, { weaponType = it })
                 if (kind == "gear") NumberStepper("Quantity", qty, { qty = it }, min = 1, max = 9999, note = "how many", integer = false)
+                if (canLoot) ChoiceChips("Price", listOf("paid" to "Pay the price", "looted" to "Looted (¥0)"), if (looted) "looted" else "paid", { looted = it == "looted" })
                 Text(
                     when {
                         o.blocked -> "This item comes with parts that are not supported yet."
+                        isLooted -> "Looted: it costs ¥0 and is added to the log as looted."
                         cost == null -> "The price of this item cannot be worked out yet."
                         else -> "Costs ¥${formatNuyen(cost)}; you have ¥${money(nuyen)}."
                     },
-                    style = MaterialTheme.typography.labelSmall, color = if (cost == null || cost > have) DrainAmber else MutedSilver,
+                    style = MaterialTheme.typography.labelSmall, color = if (!isLooted && (cost == null || cost > have)) DrainAmber else MutedSilver,
                 )
                 availNote?.let { (text, ok) -> Text(text, style = MaterialTheme.typography.labelSmall, color = if (ok) MutedSilver else DrainAmber) }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     TerminalButton("Cancel", close, Modifier.weight(1f))
                     TerminalButton("Buy", {
                         close(); chosen = null
-                        when (kind) { "weapon" -> vm.buyWeapon(o.id); "vehicle" -> vm.buyVehicle(o.id); "armor" -> vm.buyArmor(o.id, r); else -> if (vehicleGuid != null) vm.buyVehicleGear(vehicleGuid, o.id, r, q!!, weaponType.ifBlank { whatFor.trim() }) else vm.buyGear(o.id, r, q!!, weaponType.ifBlank { whatFor.trim() }) }
+                        when (kind) { "weapon" -> vm.buyWeapon(o.id, isLooted); "vehicle" -> vm.buyVehicle(o.id, isLooted); "armor" -> vm.buyArmor(o.id, r, isLooted); else -> if (vehicleGuid != null) vm.buyVehicleGear(vehicleGuid, o.id, r, q!!, weaponType.ifBlank { whatFor.trim() }) else vm.buyGear(o.id, r, q!!, weaponType.ifBlank { whatFor.trim() }, isLooted) }
                         onDismiss()
-                    }, Modifier.weight(1f), filled = true, enabled = cost != null && q != null && q > 0 && cost <= have && availNote?.second != false && (o.ammoFor.isEmpty() || weaponType.isNotBlank()) && (!o.askFor || whatFor.isNotBlank()))
+                    }, Modifier.weight(1f), filled = true, enabled = (isLooted || (cost != null && cost <= have && availNote?.second != false)) && !o.blocked && q != null && q > 0 && (o.ammoFor.isEmpty() || weaponType.isNotBlank()) && (!o.askFor || whatFor.isNotBlank()))
                 }
             }
         }
