@@ -284,6 +284,10 @@ private fun App(vm: AppViewModel) {
                                 else shareWarning = problems.joinToString(" · ")
                             })
                             open.sheet?.let { sheet ->
+                                TerminalMenuItem("Export sheet (HTML)", onClick = {
+                                    sheetMenu = false
+                                    vm.sheetHtmlIntent(open.file, sheet)?.let { ctx.startActivity(Intent.createChooser(it, "Export ${open.file.name}")) }
+                                })
                                 TerminalMenuItem("Copy for Roll20", onClick = {
                                     sheetMenu = false
                                     val json = chummer.core.engine.Roll20Export.json(open.character, sheet)
