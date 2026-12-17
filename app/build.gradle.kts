@@ -78,6 +78,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.documentfile)
     debugImplementation(libs.compose.tooling)
+    testImplementation(libs.junit)
 }
 
 // Chummer's game data ships unmodified inside the APK; the app unpacks it on first run.

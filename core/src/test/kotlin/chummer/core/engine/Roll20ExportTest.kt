@@ -47,4 +47,58 @@ class Roll20ExportTest {
         assertEquals("{\n  \"a\": {\n    \"b\": \"1\"\n  }\n}", Roll20Export.Json.write(mapOf("a" to mapOf("b" to "1"))))
         assertEquals("[\n  \"x\",\n  null\n]", Roll20Export.Json.write(listOf("x", null)))
     }
+
+    private fun munin(): Pair<chummer.core.CharacterFile, Sheet> {
+        val f = File(src, "Chummer.Tests/TestFiles/Munin_Career.chum5")
+        val c = chummer.core.CharacterIo.readFile(f)
+        val st = chummer.core.Fixtures.settings(f, c)
+        return c to Sheet.build(c, chummer.core.Fixtures.pack(f, st), st)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun careerCharacter(): Map<String, Any?> {
+        val (c, sheet) = munin()
+        return (Roll20Export.map(c, sheet)["characters"] as Map<String, Any?>)["character"] as Map<String, Any?>
+    }
+
+    @Test
+    fun aCareerMagicianExportsAttributesSkillsQualitiesSpellsAndMonitors() {
+        val (c, sheet) = munin()
+        val ch = careerCharacter()
+        assertEquals("True", ch["magician"])
+        assertEquals(sheet.physicalCM.toString(), ch["physicalcm"])
+        assertEquals(sheet.stunCM.toString(), ch["stuncm"])
+        assertEquals(sheet.cmOverflow.toString(), ch["cmoverflow"])
+        assertTrue(ch["tradition"] != null)
+        @Suppress("UNCHECKED_CAST")
+        val attrs = ((ch["attributes"] as List<Any?>)[1] as Map<String, Any?>)["attribute"] as List<Map<String, String>>
+        assertEquals(sheet.attributes.size, attrs.size)
+        for ((a, row) in sheet.attributes.zip(attrs)) { assertEquals(a.name, row["name"]); assertEquals(a.total.toString(), row["total"]) }
+        val json = Roll20Export.json(c, sheet)
+        for (sp in sheet.magic!!.spells) assertTrue(sp.name, json.contains("\"name\": \"${sp.name}\""))
+        assertTrue(json.contains("\"qualities\""))
+        for (q in sheet.qualities) assertTrue(q.name, json.contains("\"name\": \"${q.name}\""))
+        for (s in sheet.activeSkills.take(5)) assertTrue(s.name, json.contains("\"name\": \"${s.name}\""))
+    }
+
+    @Test
+    fun gearVehiclesAndWareAreNotExported() {
+        val (c, sheet) = munin()
+        assertTrue(sheet.sections.gear.isNotEmpty() && sheet.sections.vehicles.isNotEmpty() && sheet.sections.ware.isNotEmpty())
+        val ch = careerCharacter()
+        for (k in listOf("gears", "gear", "vehicles", "vehicle", "cyberwares", "cyberware", "weapons", "armors", "armor", "contacts")) assertFalse(k, ch.containsKey(k))
+        val json = Roll20Export.json(c, sheet)
+        for (k in listOf("\"gear\"", "\"gears\"", "\"vehicle\"", "\"vehicles\"", "\"cyberware\"", "\"weapon\"", "\"armor\"", "\"contact\"")) assertFalse(k, json.contains(k))
+        for (g in sheet.sections.vehicles) assertFalse(g.name, json.contains("\"${g.name}\""))
+    }
+
+    @Test
+    fun exportIsDeterministicAndLeavesTheCharacterAlone() {
+        val (c, sheet) = munin()
+        val before = c.root.textContent
+        assertEquals(Roll20Export.json(c, sheet), Roll20Export.json(c, sheet))
+        val (c2, sheet2) = munin()
+        assertEquals(Roll20Export.json(c, sheet), Roll20Export.json(c2, sheet2))
+        assertEquals(before, c.root.textContent)
+    }
 }
