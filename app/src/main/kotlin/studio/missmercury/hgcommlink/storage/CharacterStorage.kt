@@ -11,6 +11,9 @@ import java.io.OutputStream
 /** One character file in storage. [id] is a path (app folder) or a document URI (shared folder). */
 data class StoredFile(val id: String, val name: String, val modified: Long, val size: Long)
 
+/** A subfolder of the characters folder and the `.xml` files directly inside it. */
+class StoredFolder(val name: String, val files: List<StoredFile>)
+
 /**
  * Where .chum5 files live. Characters are plain files so they can be moved, backed up,
  * synced by any tool and opened in desktop Chummer.
@@ -22,6 +25,9 @@ interface CharacterStorage {
 
     /** `.xml` files kept beside the characters: Chummer settings profiles exported from desktop Chummer. */
     fun listSettingsFiles(): List<StoredFile>
+
+    /** Subfolders beside the characters, each with its `.xml` files: campaign custom data kept as a folder with a `manifest.xml`. */
+    fun listCustomFolders(): List<StoredFolder>
 
     /** Create a new file (the name is made unique) and return its id and an output stream. */
     fun create(name: String): Pair<String, OutputStream>
@@ -74,6 +80,11 @@ class AppFolderStorage(private val dir: File) : CharacterStorage {
     override fun listSettingsFiles() = dir.listFiles { f -> f.isFile && f.name.endsWith(".xml", true) }.orEmpty()
         .map { StoredFile(it.absolutePath, it.name, it.lastModified(), it.length()) }
 
+    override fun listCustomFolders() = dir.listFiles { f -> f.isDirectory }.orEmpty().map { d ->
+        StoredFolder(d.name, d.listFiles { f -> f.isFile && f.name.endsWith(".xml", true) }.orEmpty()
+            .map { StoredFile(it.absolutePath, it.name, it.lastModified(), it.length()) })
+    }
+
     override fun create(name: String): Pair<String, OutputStream> {
         val safe = safeFileName(name)
         var f = File(dir, safe)
@@ -104,6 +115,12 @@ class TreeStorage(private val context: Context, private val tree: Uri) : Charact
     override fun listSettingsFiles(): List<StoredFile> = root?.listFiles().orEmpty()
         .filter { it.isFile && it.name?.endsWith(".xml", true) == true }
         .map { StoredFile(it.uri.toString(), it.name.orEmpty(), it.lastModified(), it.length()) }
+
+    override fun listCustomFolders(): List<StoredFolder> = root?.listFiles().orEmpty().filter { it.isDirectory }.map { d ->
+        StoredFolder(d.name.orEmpty(), d.listFiles()
+            .filter { it.isFile && it.name?.endsWith(".xml", true) == true }
+            .map { StoredFile(it.uri.toString(), it.name.orEmpty(), it.lastModified(), it.length()) })
+    }
 
     override fun open(id: String): InputStream =
         context.contentResolver.openInputStream(Uri.parse(id))?.buffered() ?: error("Cannot open $id")

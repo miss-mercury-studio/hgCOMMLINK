@@ -7,6 +7,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 ## [Unreleased]
 
 ### Added
+- **Custom data kept in a subfolder of your characters folder is now read.** A folder with a manifest, such as a campaign pack, is found by the settings that use it, as when its files sit loose beside the characters.
 - **The Magic tab shows your drain resistance dice under your tradition, and the dice to cast each spell under the spell.**
 - **The creation review now checks vehicles and drones: it stops you finishing with a vehicle or mod over the availability limit, or more mod slots used than the vehicle has.**
 - **Copy a character for Roll20 from the character menu, then paste it into the Chummer Import box on the Shadowrun 5e sheet in your Roll20 game.** It carries your attributes, skills, qualities, spells and condition monitors; gear, weapons, armor and vehicles are not included yet.
