@@ -712,6 +712,7 @@ class CareerAdvancement(
 
     /** Switch a gear item (a plug-in, say) on or off. */
     fun setGearEquipped(guid: String, equipped: Boolean): Boolean = GearEditor(file, data, settings).setEquipped(guid, equipped)
+    fun setActiveCommlink(guid: String, active: Boolean): Boolean = GearEditor(file, data, settings).setActiveCommlink(guid, active)
 
     /** Replace the character's free-text notes (Chummer's Notes box). No cost, so no expense entry; an empty text clears them. */
     fun setNotes(text: String): Boolean {

@@ -108,11 +108,13 @@ internal fun WareSheet(
                             if (p.rating > 0) add("Rating ${p.rating}" to MutedSilver)
                             p.matrix.split("  ").filter { it.isNotBlank() }.forEach { add(it to MutedSilver) }
                             if (!p.equipped) add("Off" to DrainAmber)
+                            if (p.active) add("Active commlink" to PhosphorGreen)
                         })
                         val sold = sell(p.guid, p.name)
                         val gone = remove(p.guid)
                         if (p.guid.isNotEmpty()) CardActions {
                             CardAction(if (p.equipped) "Switch off" else "Switch on", { vm.setGearEquipped(p.guid, !p.equipped) }, accent = Quicksilver)
+                            if (p.commlink) CardAction(if (p.active) "Not active" else "Make active", { vm.setActiveCommlink(p.guid, !p.active) }, accent = Quicksilver)
                             sold?.let { CardAction("Sell", { it() }, accent = DrainAmber) }
                             gone?.let { CardAction("Remove", { it() }, accent = CriticalRed) }
                         }

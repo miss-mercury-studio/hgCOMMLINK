@@ -537,6 +537,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         editCareer("Installed", "Cannot install that (nuyen, capacity or availability)", { why }) { adv, _ -> why = adv.wareGearBlockReason(wareGuid, id, rating, 1.0); adv.buyWareGear(wareGuid, id, rating, 1.0, extra) != null }
     }
     fun setGearEquipped(guid: String, equipped: Boolean) = editCareer(null, "Cannot change that") { adv, _ -> adv.setGearEquipped(guid, equipped) }
+    fun setActiveCommlink(guid: String, active: Boolean) = editCareer(null, "Cannot change that") { adv, _ -> adv.setActiveCommlink(guid, active) }
     /** Save the character's notes (the Life tab). */
     fun setNotes(text: String) = editCareer("Notes saved", "Cannot save the notes") { adv, _ -> adv.setNotes(text) }
     fun mergeGear(guid: String) = editCareer("Stacks merged", "Nothing to merge") { adv, _ -> adv.mergeGear(guid) }

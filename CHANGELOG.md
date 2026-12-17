@@ -13,7 +13,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 - **Copy a character for Roll20 from the character menu, then paste it into the Chummer Import box on the Shadowrun 5e sheet in your Roll20 game.** It carries your attributes, skills, qualities, spells and condition monitors; gear, weapons, armor and vehicles are not included yet.
 - **You can fetter a spirit from its edit sheet: it costs karma (its Force times 3), takes one point off Magic while fettered, only one spirit can be fettered, and the karma entry can be undone.**
 - **A finished magician can learn spells and preparations with karma from the Magic tab.**
-- **Matrix initiative is now shown.** It is Intuition plus the Data Processing of your active commlink (or an A.I.'s home node), with the dice for cold sim and hot sim, on the Overview next to the astral initiative.
+- **Matrix initiative is now shown.** It is Intuition plus the Data Processing of your active commlink (or an A.I.'s home node), with the dice for cold sim and hot sim, on the Overview next to the astral initiative. Choose which commlink is active with Make active on its card, on the Gear tab or inside an implant on the Ware tab.
 - **You can export a character sheet as a web page.** Open the character, choose Export sheet (HTML) in the menu, and save or share the page. Open it in a browser to read it or print it to PDF.
 - **Commlinks and cyberdecks on the Gear tab show their Matrix figures.** Device rating, Attack, Sleaze, Data Processing and Firewall appear on the card, and again in the item's sheet and for devices plugged into it.
 - **Weapons show their attack dice pool.** It is your skill's pool plus bonus dice for that weapon or kind of weapon, and +2 when a specialization fits. Wireless and smartlink dice are not counted yet.
@@ -28,7 +28,7 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ### Changed
 - **A car, bike or other vehicle that is not a drone now counts its mod slots by kind (Powertrain, Protection, Weapons, Body, Electromagnetic, Cosmetic), as Rigger 5 does, and flags any kind that is over its limit.** Drones still show one pool of slots.
-- **In career, adept powers and A.I. programs can no longer be added, changed or removed for free.** Their controls are hidden until karma costs are built; log the karma on the Overview.
+- **In career, adept powers can no longer be added, changed or removed for free.** Their controls are hidden until karma costs are built; log the karma on the Overview. A learned A.I. program can no longer be removed for free either.
 - **A technomancer in career can compile another sprite after reaching the registered limit; it is added unregistered, and you can register it once there is room.**
 - **Opening a character that uses one of Chummer's own settings profiles with custom data (such as Sum-to-Ten Improved or the German data) no longer has a long first wait.** The adjusted game data now comes with the app. The app is a few MB larger.
 - **An A.I. no longer shows a Physical limit taken from Body and Strength.** It shows 0 until it has a vehicle as its home node, as Chummer does.
