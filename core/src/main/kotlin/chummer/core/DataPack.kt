@@ -36,7 +36,7 @@ class DataPack private constructor(
          * [log] is told what is happening, one short line at a time (each data file, custom data applied to it, how many entries it gave), so a
          * screen can show real progress while the data loads.
          */
-        fun load(dataDir: File, customDirs: List<CustomDataDir> = emptyList(), cacheDir: File? = null, log: (String) -> Unit = {}): DataPack {
+        fun load(dataDir: File, customDirs: List<CustomDataDir> = emptyList(), cacheDir: File? = null, log: (String) -> Unit = {}, seedDir: File? = null, keep: Int = MAX_CACHED_FILES): DataPack {
             cacheDir?.mkdirs()
             val used = HashSet<String>()
             val index = HashMap<String, DataEntry>(20_000)
@@ -47,7 +47,7 @@ class DataPack private constructor(
             for (f in files) {
                 val before = index.size
                 val doc = try {
-                    amendedDocument(f, customDirs, cacheDir, used, log)
+                    amendedDocument(f, customDirs, cacheDir, seedDir, used, log)
                 } catch (e: Exception) {
                     log("skipped ${f.name}: unreadable")
                     continue
@@ -72,14 +72,20 @@ class DataPack private constructor(
                 log("${f.name}: ${index.size - before} entries")
             }
             // Keep the cache bounded: different characters may use different custom data, so drop only the oldest entries.
-            cacheDir?.listFiles().orEmpty().sortedByDescending { it.lastModified() }.drop(MAX_CACHED_FILES).forEach { it.delete() }
+            cacheDir?.listFiles().orEmpty().sortedByDescending { it.lastModified() }.drop(keep).forEach { it.delete() }
             return DataPack(index, files.size, grades, licenses.distinct().sortedBy { it.lowercase() })
         }
 
-        private fun amendedDocument(base: File, customDirs: List<CustomDataDir>, cacheDir: File?, used: MutableSet<String>, log: (String) -> Unit): org.w3c.dom.Document {
+        private fun amendedDocument(base: File, customDirs: List<CustomDataDir>, cacheDir: File?, seedDir: File?, used: MutableSet<String>, log: (String) -> Unit): org.w3c.dom.Document {
             val custom = if (customDirs.isEmpty()) emptyList() else CustomData.filesFor(base.name, customDirs)
             if (custom.isEmpty()) return parseXml(base)
-            val cached = cacheDir?.let { File(it, base.name + "." + fingerprint(base, custom) + ".xml") }
+            val cacheName = if (cacheDir != null) base.name + "." + fingerprint(base, custom) + ".xml" else null
+            val cached = cacheName?.let { File(cacheDir, it) }
+            // A copy built ahead of time (shipped with the app) for the profiles Chummer itself offers; read-only, never trimmed.
+            val seeded = cacheName?.let { File(seedDir ?: return@let null, it) }?.takeIf { it.isFile }
+            if (seeded != null && cached?.isFile != true) {
+                runCatching { return parseXml(seeded).also { log("${base.name}: amended copy shipped with the app (${custom.size} custom file(s))") } }
+            }
             if (cached != null) {
                 used += cached.name
                 if (cached.isFile) runCatching { return parseXml(cached).also { cached.setLastModified(System.currentTimeMillis()); log("${base.name}: amended copy from cache (${custom.size} custom file(s))") } }
@@ -92,9 +98,13 @@ class DataPack private constructor(
         }
 
         private fun fingerprint(base: File, custom: List<File>): String {
-            val text = (listOf(base) + custom).joinToString("|") { "${it.path}:${it.length()}:${it.lastModified()}" }
-            return java.security.MessageDigest.getInstance("SHA-1").digest(text.toByteArray()).take(8)
-                .joinToString("") { "%02x".format(it) }
+            // From what the files contain, not where they are or when they were copied, so a copy built on another machine matches.
+            val sha = java.security.MessageDigest.getInstance("SHA-1")
+            for (f in listOf(base) + custom) {
+                sha.update("${f.parentFile?.name}/${f.name}:${f.length()}|".toByteArray())
+                sha.update(f.readBytes().filter { it != 13.toByte() }.toByteArray())
+            }
+            return sha.digest().take(8).joinToString("") { "%02x".format(it) }
         }
     }
 }

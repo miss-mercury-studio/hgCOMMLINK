@@ -84,7 +84,7 @@ The GitHub APK and the Google Play bundle are the same app: the same package id,
 
 The app ships Chummer's game data, so CI checks out [chummer5a](https://github.com/chummer5a/chummer5a) at the commit in [chummer-pin.txt](../chummer-pin.txt). Releases use that commit, not whatever upstream is today, so a build is repeatable. To take newer game data: update the pin, run the tests locally against that checkout, and note it in the change log.
 
-[chummer-supported.txt](../chummer-supported.txt) lists the Chummer data sets the engine is checked against (by fingerprint, with a source: the pin, or a chummer5a release tag), and the release workflow fails if the pinned data is not on it. `python tools/data_sets.py gate` runs the full tests on every line; `tools/release.py` does that before tagging. Players can import another Chummer version, usually a stable release, so test those too:
+[chummer-supported.txt](../chummer-supported.txt) lists the Chummer data sets the engine is checked against (by fingerprint, with a source: the pin, or a chummer5a release tag), and the release workflow fails if the pinned data is not on it. `python tools/data_sets.py gate` runs the full tests on every line; `tools/release.py` does that before tagging. `python tools/sync_chummer.py status` shows what a newer Chummer commit changes in `data/` and `lang/` and warns when it is newer than the engine is checked against; `pin` moves `chummer-pin.txt`. Players can import another Chummer version, usually a stable release, so test those too:
 
 ```
 python tools/data_sets.py test --zip Chummer5.226.0.zip     # runs :core:test on that release's data (needs ../chummer5a at the pin for the test characters)

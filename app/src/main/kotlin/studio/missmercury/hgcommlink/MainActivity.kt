@@ -283,6 +283,15 @@ private fun App(vm: AppViewModel) {
                                 if (problems.isEmpty()) vm.shareIntent(open.file)?.let { ctx.startActivity(Intent.createChooser(it, "Share ${open.file.name}")) }
                                 else shareWarning = problems.joinToString(" · ")
                             })
+                            open.sheet?.let { sheet ->
+                                TerminalMenuItem("Copy for Roll20", onClick = {
+                                    sheetMenu = false
+                                    val json = chummer.core.engine.Roll20Export.json(open.character, sheet)
+                                    (ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
+                                        .setPrimaryClip(android.content.ClipData.newPlainText("Roll20 character", json))
+                                    vm.message = "Copied. Paste it into the Chummer Import box on the Roll20 sheet."
+                                })
+                            }
                             TerminalMenuItem("Delete…", danger = true, onClick = { sheetMenu = false; confirm = true })
                         }
                     },

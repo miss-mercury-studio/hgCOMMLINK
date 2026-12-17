@@ -80,6 +80,10 @@ data class Sheet(
     val damage: DamageLine = DamageLine(0, 0, 0, 0, 0, 0, 3),
     /** Astral initiative (score and dice) for a character with magic; null otherwise. */
     val astralInitiative: DerivedStats.Initiative? = null,
+    /** Matrix initiative (cold and hot sim) from the active commlink, or an A.I.'s home node; null when there is none. */
+    val matrixInitiative: Matrix.Result? = null,
+    /** How the main numbers are made up, by the label the sheet shows ("Initiative", "Physical", "Stun", "Soak" and the limits as "Limit Physical" and so on). */
+    val breakdowns: Map<String, DerivedStats.Breakdown> = emptyMap(),
 ) {
     /** Boxes filled on each condition monitor, the sizes of the tracks, the wound modifier (zero or negative) and the boxes per penalty step. */
     data class DamageLine(
@@ -105,8 +109,11 @@ data class Sheet(
         val wareUpgrades: Map<String, WareUpgrade> = emptyMap(),
     )
 
-    data class SpellLine(val guid: String, val name: String, val category: String, val type: String, val range: String, val duration: String, val dv: String, val descriptors: String, val alchemical: Boolean = false)
-    data class MagicLines(val tradition: String, val spells: List<SpellLine>)
+    data class SpellLine(val guid: String, val name: String, val category: String, val type: String, val range: String, val duration: String, val dv: String, val descriptors: String, val alchemical: Boolean = false,
+        /** The dice to cast it (the skill's pool, a matching specialization and spell dice bonuses); null when the skill is off or missing. */
+        val pool: Int? = null, val skill: String = "")
+    /** [drainPool] is the dice to resist drain, from the tradition's attributes ([drainAttributes], for example "WIL + LOG"); null when there is no tradition. */
+    data class MagicLines(val tradition: String, val spells: List<SpellLine>, val drainPool: Int? = null, val drainAttributes: String = "")
     /** A skill group: its own points and karma, what counts toward its members ([rank]), and whether Chummer would lock it ([locked]). */
     data class GroupLine(val name: String, val karma: Int, val base: Int = 0, val baseUnbroken: Boolean = true, val karmaUnbroken: Boolean = true) {
         /** The karma only counts while the group is unbroken, as in Chummer. */
@@ -117,7 +124,8 @@ data class Sheet(
         val guid: String, val name: String, val type: String, val points: Int, val karma: Int,
         val native: Boolean, val rating: Int, val pool: Int,
     )
-    data class AttributeLine(val name: String, val total: Int, val maximum: Int)
+    /** [value] is the attribute before bonuses from ware, magic and gear (Chummer's `Value`); [total] includes them. */
+    data class AttributeLine(val name: String, val total: Int, val maximum: Int, val value: Int = total)
     data class Limits(val physical: Int, val mental: Int, val social: Int, val astral: Int)
     data class ArmorLines(val general: Int, val encumbrance: Int, val byType: List<Pair<String, Int>>)
     data class QualityLine(val guid: String, val name: String, val positive: Boolean, val extra: String)
@@ -126,6 +134,28 @@ data class Sheet(
         /** The build methods whose creation screens are supported. */
         private val CREATION_BUILDS = setOf("Karma", "Priority", "SumtoTen")
         private val ORDER = listOf("BOD", "AGI", "REA", "STR", "CHA", "INT", "LOG", "WIL", "EDG", "MAG", "RES", "DEP")
+
+        private fun magicLines(c: CharacterFile, data: GameData, d: DerivedStats, active: List<SkillResult>, set: ImprovementSet): MagicLines {
+            val tradition = c.root.child("tradition")
+            val expression = tradition?.text("drain").orEmpty().trim()
+            val fading = tradition?.text("traditiontype")?.trim() == "RES"
+            val specs = c.skills().filter { !it.isKnowledge }.associate { it.name to it.specializations }
+            val spells = c.root.child("spells")?.children("spell").orEmpty().map {
+                fun t(tag: String) = it.text(tag).orEmpty().trim()
+                val alchemical = it.text("alchemical")?.trim().equals("True", true)
+                val skillName = SpellPools.skillFor(data, t("sourceid"), t("category"), alchemical)
+                SpellLine(
+                    t("guid"), t("name"), t("category"), t("type"), t("range"), t("duration"), t("dv"), t("descriptors"), alchemical,
+                    pool = skillName?.let { n -> SpellPools.pool(active.firstOrNull { s -> s.name == n }, specs[n].orEmpty(), set, t("name"), t("sourceid"), t("category")) },
+                    skill = skillName.orEmpty(),
+                )
+            }
+            return MagicLines(
+                tradition?.text("name")?.trim().orEmpty(), spells,
+                drainPool = if (tradition == null) null else d.drainResistance(expression, fading),
+                drainAttributes = expression.replace("{", "").replace("}", ""),
+            )
+        }
 
         fun build(c: CharacterFile, data: GameData, settings: CharacterSettings): Sheet {
             val rules = settings.toRuleSettings()
@@ -171,7 +201,7 @@ data class Sheet(
             val shown = ORDER.mapNotNull { n ->
                 val a = attrs[n] ?: return@mapNotNull null
                 if ((n == "MAG" && !magic) || (n == "RES" && !resonance) || (n == "DEP" && !flag(c, "depenabled"))) return@mapNotNull null
-                AttributeLine(n, a.totalValue, a.totalMaximum)
+                AttributeLine(n, a.totalValue, a.totalMaximum, a.value)
             }
             val res = d.resistances()
             return Sheet(
@@ -186,6 +216,17 @@ data class Sheet(
                     stunRecovery = if (isAI) 0 else d.stunCMNaturalRecovery,
                 ),
                 astralInitiative = if (magic) d.astralInitiative(wound) else null,
+                matrixInitiative = Matrix.of(c.root, set, attrs, settings, isAI, wound),
+                breakdowns = mapOf(
+                    "Initiative" to d.initiativeBreakdown(wound), "Physical" to d.physicalMonitorBreakdown(), "Stun" to d.stunMonitorBreakdown(),
+                    "Soak" to DerivedStats.Breakdown(
+                        "Soak (damage resistance)",
+                        listOf(DerivedStats.Breakdown.Line("Body", attrs["BOD"]?.totalValue ?: 0), DerivedStats.Breakdown.Line("Armor", general)) +
+                            standardRound(set.valueOf("DamageResistance")).let { if (it != 0) listOf(DerivedStats.Breakdown.Line("Bonuses (gear, ware, qualities, spells)", it)) else emptyList() },
+                        (attrs["BOD"]?.totalValue ?: 0) + general + standardRound(set.valueOf("DamageResistance")),
+                    ),
+                    "Limit Physical" to d.physicalLimitBreakdown(), "Limit Mental" to d.mentalLimitBreakdown(), "Limit Social" to d.socialLimitBreakdown(),
+                ),
                 armor = ArmorLines(general, armor.encumbrance(), byType),
                 soak = (attrs["BOD"]?.totalValue ?: 0) + general + standardRound(set.valueOf("DamageResistance")),
                 liftWeight = d.liftWeight, carryWeight = d.carryWeight,
@@ -203,16 +244,7 @@ data class Sheet(
                 }.sortedBy { it.name.lowercase() },
                 qualities = qualities(c),
                 review = if (!career && s.buildMethod in CREATION_BUILDS) CreationReview.of(c, settings, data) else null,
-                magic = if (flag(c, "magenabled")) MagicLines(
-                    c.root.child("tradition")?.text("name")?.trim().orEmpty(),
-                    c.root.child("spells")?.children("spell").orEmpty().map {
-                        SpellLine(
-                            it.text("guid").orEmpty().trim(), it.text("name").orEmpty().trim(), it.text("category").orEmpty().trim(),
-                            it.text("type").orEmpty().trim(), it.text("range").orEmpty().trim(), it.text("duration").orEmpty().trim(),
-                            it.text("dv").orEmpty().trim(), it.text("descriptors").orEmpty().trim(), it.text("alchemical")?.trim().equals("True", true),
-                        )
-                    },
-                ) else null,
+                magic = if (flag(c, "magenabled")) magicLines(c, data, d, active, set) else null,
                 movement = Movement.of(c, data, set, attrs)?.full().orEmpty(),
                 powers = if (flag(c, "adept")) PowerPoints.of(c, settings, data) else null,
                 isMagician = flag(c, "magician"),
@@ -230,8 +262,23 @@ data class Sheet(
                 spirits = if (flag(c, "magenabled")) SpiritEditor(c, data, settings).let { e -> SpiritSection(e.spirits(), e.maxLevel(), e.registeredLimit(), e.spirits().count { it.bound && e.countsFor(it.name) }) } else null,
                 initiation = if (career && !flag(c, "initiationdisabled") && (flag(c, "magenabled") || flag(c, "resenabled"))) InitiationEditor(c, data, settings).section() else null,
                 complexForms = if (flag(c, "resenabled")) ComplexForms.section(c, data, settings, settings.karmaCost["karmanewcomplexform"] ?: 4) else null,
-                sections = SheetSections.read(c, WeaponEngine(c.root, set, str, d.limitPhysical).all(), essenceEngine, data),
+                sections = SheetSections.read(c, WeaponEngine(c.root, set, str, d.limitPhysical, skills = weaponSkills(c, set, skills)).all(), essenceEngine, data),
             )
+        }
+
+        /** The active skills a weapon dice pool can draw on, by name (an exotic skill by "Name (kind)"), with their specializations. */
+        private fun weaponSkills(c: CharacterFile, set: ImprovementSet, all: List<Pair<SkillEngine.Raw, SkillResult>>): Map<String, WeaponSkill> {
+            val rows = c.skills()
+            val elements = c.root.child("newskills")?.let { it.child("skills")?.children("skill").orEmpty() + it.child("knoskills")?.children("skill").orEmpty() }.orEmpty()
+            val out = HashMap<String, WeaponSkill>()
+            all.forEachIndexed { i, (raw, r) ->
+                if (raw.isKnowledge || !r.enabled) return@forEachIndexed
+                val specific = elements.getOrNull(i)?.text("specific")?.trim().orEmpty()
+                val exotic = raw.name.startsWith("Exotic ")
+                val key = if (exotic && specific.isNotEmpty()) "${raw.name} ($specific)" else raw.name
+                out[key] = WeaponSkill(r.pool, rows.getOrNull(i)?.specializations.orEmpty(), set.matching("DisableSpecializationEffects", raw.name).isNotEmpty(), exotic)
+            }
+            return out
         }
 
         private fun careerLines(c: CharacterFile, data: GameData, settings: CharacterSettings, attributes: List<String>): CareerLines {

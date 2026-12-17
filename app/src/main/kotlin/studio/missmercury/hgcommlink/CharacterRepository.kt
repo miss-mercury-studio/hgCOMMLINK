@@ -365,4 +365,18 @@ class CharacterRepository(private val context: Context) {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     }
+
+    /** A share intent for the sheet as an HTML page, written to the app cache and exposed through a FileProvider. */
+    fun sheetHtmlIntent(fileName: String, html: String): Intent {
+        val dir = File(context.cacheDir, "share").apply { mkdirs() }
+        dir.listFiles()?.forEach { it.delete() }
+        val base = fileName.substringBeforeLast('.').replace(Regex("[^A-Za-z0-9._-]"), "_").ifBlank { "character" }
+        val file = File(dir, "$base.html").apply { writeText(html, Charsets.UTF_8) }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+        return Intent(Intent.ACTION_SEND).apply {
+            type = "text/html"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
 }

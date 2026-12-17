@@ -42,6 +42,9 @@ class ArtificialIntelligenceTest {
         val sheet = Sheet.build(c, data, settings)
         assertEquals(10, sheet.physicalCM)
         assertEquals(0, sheet.stunCM)
+        // Chummer's LimitPhysical for an A.I. is its home node vehicle's Handling: 0 with no home node. Mental and Social keep the ordinary formulas.
+        assertEquals(0, sheet.limits.physical)
+        assertTrue(sheet.limits.mental > 0 && sheet.limits.social > 0)
         val before = Sheet.build(c, data, settings).damage
         assertEquals(0, before.stunRecovery)
         assertEquals(0, before.physicalRecovery)   // Software cannot default

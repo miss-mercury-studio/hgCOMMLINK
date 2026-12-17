@@ -125,6 +125,9 @@ class GameDataStore(private val context: Context) {
     private fun bundledCommit(): String? =
         runCatching { context.assets.open("chummer-version.txt").bufferedReader().readLines().filter { it.isNotBlank() }.getOrNull(1) }.getOrNull()
 
+    /** Amended copies built with the app for Chummer's own profiles. They match only the bundled data (copies are found by content), so not used with imported data. */
+    private fun seedDir(): File? = if (GameDataImporter.installed(context)) null else unpack("chummer-amended", "chummer-amended")
+
     private fun dataDir() = gameDir("chummer-data", "chummer-data")
 
     /** Chummer's texts by key (for example the English text of a limit condition), read from the language file. A missing file gives none. */
@@ -321,7 +324,7 @@ class GameDataStore(private val context: Context) {
         val key = keyOf(dirs)
         pack?.takeIf { key == packKey }?.let { LoadLog.data.add("game data already loaded: ${it.byId.size} entries"); return it }
         val started = System.nanoTime()
-        return DataPack.load(dataDir(), dirs, File(context.filesDir, "amended-cache"), LoadLog.data::add).also {
+        return DataPack.load(dataDir(), dirs, File(context.filesDir, "amended-cache"), LoadLog.data::add, seedDir = seedDir()).also {
             pack = it; packKey = key; synchronized(catalogs) { catalogs.clear() }
             LoadLog.data.add("game data ready: ${it.byId.size} entries from ${it.fileCount} files in ${(System.nanoTime() - started) / 1_000_000} ms")
             warm()

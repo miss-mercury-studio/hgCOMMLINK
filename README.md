@@ -34,7 +34,7 @@ The app does not rewrite Chummer's rules from scratch. It ships Chummer's XML ga
 
 ## Building
 
-Requirements: JDK 17, the Android SDK (compileSdk 36, minSdk 31), and a local checkout of [chummer5a](https://github.com/chummer5a/chummer5a). The build copies Chummer's `data`, `customdata` and `lang/en-us.xml` into the APK, and the reference characters used by the tests are not in this repository.
+Requirements: JDK 17, the Android SDK (compileSdk 37, minSdk 31), and a local checkout of [chummer5a](https://github.com/chummer5a/chummer5a). The build copies Chummer's `data`, `customdata` and `lang/en-us.xml` into the APK, and the reference characters used by the tests are not in this repository.
 
 1. Clone chummer5a next to this repo.
 2. Tell the build where it is. Put this once in `~/.gradle/gradle.properties` (your user folder, not this repo), or pass it with `-P` each time:

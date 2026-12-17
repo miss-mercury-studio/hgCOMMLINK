@@ -97,4 +97,19 @@ class SellItemTest {
         assertEquals("[1] to [6] by rating", ArmorWeaponCatalog.readableCapacity("FixedValues([1],[2],[3],[4],[5],[6])"))
         assertEquals("[3]", ArmorWeaponCatalog.readableCapacity("[3]"))
     }
+
+    @Test
+    fun lootedGearCostsNothingAndIsLogged() {
+        val c = CharacterIo.readFile(File(ref, "Viper_career.chum5"))
+        val adv = CareerAdvancement(c, data, settings)
+        val log = ExpenseLog(c, data, settings)
+        val start = log.nuyen
+        // Even a stack the character could not afford is added when looted.
+        val guid = adv.buyGear(named("gear.xml", "gear", "Flashlight"), qty = 1_000_000.0, looted = true)!!
+        assertEquals(start, log.nuyen, 0.0)
+        val entry = log.entries().last()
+        assertEquals("Looted Gear Flashlight", entry.reason)
+        assertEquals(0.0, entry.amount, 0.0)
+        assertTrue(c.root.child("gears")!!.children("gear").any { it.text("guid")?.trim() == guid })
+    }
 }

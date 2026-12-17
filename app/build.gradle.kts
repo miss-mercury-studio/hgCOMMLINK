@@ -4,18 +4,17 @@ import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
 android {
     namespace = "studio.missmercury.hgcommlink"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "studio.missmercury.hgcommlink"
         minSdk = 31
-        targetSdk = 36
+        targetSdk = 37
         // One source of truth: app.versionName in gradle.properties. The code is major*10000 + minor*100 + patch,
         // so it always rises with the version (0.1.1 -> 101, 1.2.3 -> 10203).
         val v = providers.gradleProperty("app.versionName").get()
@@ -100,6 +99,21 @@ val copyChummerLang = tasks.register<Copy>("copyChummerLang") {
     from(File(chummerSrc.get(), "Chummer/lang")) { include("en-us.xml") }
     into(layout.buildDirectory.dir("generated/chummerAssets/chummer-lang"))
 }
+// The amended copies of Chummer's data for the settings profiles Chummer ships (those that use custom data), built here so the phone does not
+// spend seconds amending them the first time a character uses one. The app reads them as a seed next to its own amended-data cache.
+val amendTool by configurations.creating
+dependencies { add("amendTool", project(mapOf("path" to ":core", "configuration" to "runtimeElements"))) }
+val buildAmendedCache = tasks.register<JavaExec>("buildAmendedCache") {
+    val data = File(chummerSrc.get(), "Chummer/data")
+    val custom = File(chummerSrc.get(), "Chummer/customdata")
+    val out = layout.buildDirectory.dir("generated/chummerAssets/chummer-amended")
+    inputs.dir(data)
+    inputs.dir(custom)
+    outputs.dir(out)
+    classpath = amendTool
+    mainClass.set("chummer.core.data.AmendedCacheBuilder")
+    args(data.path, custom.path, out.get().asFile.path)
+}
 // The change log ships in the APK for the What's new sheet.
 val copyChangelog = tasks.register<Copy>("copyChangelog") {
     // The list of Chummer data sets the app is checked against ships too, so it can say whether imported data is one of them.
@@ -136,7 +150,9 @@ val writeDataFingerprint = tasks.register("writeDataFingerprint") {
         out.get().asFile.apply { parentFile.mkdirs(); writeText(hex(all.digest()) + "\n") }
     }
 }
-android.sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/chummerAssets"))
-tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach { dependsOn(copyChummerData, copyChummerCustomData, copyChummerLang, copyChangelog, writeChummerVersion, writeDataFingerprint) }
+androidComponents.onVariants { variant ->
+    variant.sources.assets?.addStaticSourceDirectory(layout.buildDirectory.dir("generated/chummerAssets").get().asFile.path)
+}
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach { dependsOn(copyChummerData, copyChummerCustomData, copyChummerLang, buildAmendedCache, copyChangelog, writeChummerVersion, writeDataFingerprint) }
 // Lint reads the same generated assets, so it must wait for them too.
-tasks.matching { it.name.contains("lint", ignoreCase = true) }.configureEach { dependsOn(copyChummerData, copyChummerCustomData, copyChummerLang, copyChangelog, writeChummerVersion, writeDataFingerprint) }
+tasks.matching { it.name.contains("lint", ignoreCase = true) }.configureEach { dependsOn(copyChummerData, copyChummerCustomData, copyChummerLang, buildAmendedCache, copyChangelog, writeChummerVersion, writeDataFingerprint) }

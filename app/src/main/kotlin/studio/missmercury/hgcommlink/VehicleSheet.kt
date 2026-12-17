@@ -34,6 +34,13 @@ internal fun VehicleSheet(
             CardNote(if (v.changes.isEmpty()) "Figures are the vehicle's own." else "Fitted mods changed: " + v.changes.joinToString(", ") + ".")
             if (v.slotsTotal > 0 && v.slotsUsed > v.slotsTotal) CardTags(listOf("Over by ${v.slotsUsed - v.slotsTotal} slot${if (v.slotsUsed - v.slotsTotal > 1) "s" else ""}" to DrainAmber))
 
+            // A vehicle that is not a drone has a limit for each kind of mod (Rigger 5); show the ones in use and flag any that are over.
+            val used = v.categorySlots.filter { it.used != 0 || it.over }
+            if (used.isNotEmpty()) CardTags(used.map { "${it.category} ${it.used} / ${it.total}" to (if (it.over) DrainAmber else MutedSilver) })
+            v.categorySlots.filter { it.over }.takeIf { it.isNotEmpty() }?.let { over ->
+                CardTags(over.map { "${it.category}: over by ${it.used - it.total}" to DrainAmber })
+            }
+
             GroupHeader("Mods", v.modLines.size, DrainAmber)
             if (v.modLines.isEmpty()) CardNote("No mods fitted.")
             v.modLines.forEach { m ->
