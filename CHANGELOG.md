@@ -6,6 +6,8 @@ Format: `## [version] - date`, then `### Added`, `### Changed` or `### Fixed`, t
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-16
+
 ### Added
 - **Custom data kept in a subfolder of your characters folder is now read.** A folder with a manifest, such as a campaign pack, is found by the settings that use it, as when its files sit loose beside the characters.
 - **The Magic tab shows your drain resistance dice under your tradition, and the dice to cast each spell under the spell.**
