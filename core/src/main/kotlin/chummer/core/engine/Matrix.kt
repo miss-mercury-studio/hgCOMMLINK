@@ -38,7 +38,8 @@ object Matrix {
         return false
     }
 
-    private fun isCommlink(e: Element): Boolean =
+    /** A commlink or deck: gear that can form a persona on its own, or that has a part which forms one with it as the parent. */
+    fun isCommlink(e: Element): Boolean =
         e.text("canformpersona").orEmpty().contains("Self") ||
             e.child("children")?.children("gear").orEmpty().any { it.text("canformpersona").orEmpty().contains("Parent") }
 

@@ -127,12 +127,14 @@ internal fun Gear(g: chummer.core.engine.SheetSections, s: Sheet, vm: AppViewMod
                 it.category.takeIf { c -> c.isNotBlank() }?.let { c -> add(c to MutedSilver) }
                 if (it.rating > 0) add("Rating ${it.rating}" to MutedSilver)
                 if (it.loaded) add("Loaded" to PhosphorGreen)
+                if (it.active) add("Active commlink" to PhosphorGreen)
             }
             val gone: Pair<String, () -> Unit>? = sell(it.guid, it.name)?.let { x -> "Sell" to x } ?: remove(it.guid)?.let { x -> "Remove" to x }
             val merge = it.mergeable && canBuy && it.guid.isNotEmpty()
-            if (tags.isNotEmpty() || gone != null || merge) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+            if (tags.isNotEmpty() || gone != null || merge || (it.commlink && canBuy && it.guid.isNotEmpty())) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
                 Box(Modifier.weight(1f)) { CardTags(tags) }
                 if (merge) CardAction("Merge", { vm.mergeGear(it.guid) }, accent = Quicksilver)
+                if (it.commlink && canBuy && it.guid.isNotEmpty()) CardAction(if (it.active) "Not active" else "Make active", { vm.setActiveCommlink(it.guid, !it.active) }, accent = Quicksilver)
                 if (gone != null) CardAction(gone.first, gone.second, accent = if (gone.first == "Sell") DrainAmber else CriticalRed)
             }
             if (it.matrix.isNotBlank()) CardNote(it.matrix)

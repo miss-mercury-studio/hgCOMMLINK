@@ -189,6 +189,25 @@ class GearEditor(private val file: CharacterFile, private val data: GameData, pr
         return true
     }
 
+    /**
+     * Make a commlink or deck the active one, as Chummer's "Active Commlink" does, or stop it being active. Only one can be active, so choosing
+     * one turns the others off; Matrix initiative is read from the active one. False when there is no such item or it is not a commlink or deck.
+     */
+    fun setActiveCommlink(guid: String, active: Boolean): Boolean {
+        val node = anywhere(guid) ?: return false
+        if (!Matrix.isCommlink(node)) return false
+        fun set(g: Element, on: Boolean) { (g.child("active") ?: el("active").also { g.appendChild(it) }).textContent = if (on) "True" else "False" }
+        if (active) {
+            val gears = root.getElementsByTagName("gear")
+            for (i in 0 until gears.length) {
+                val g = gears.item(i) as? Element ?: continue
+                if (g !== node && g.child("canformpersona") != null && g.text("active")?.trim().equals("True", true)) set(g, false)
+            }
+        }
+        set(node, active)
+        return true
+    }
+
     /** The loose top-level gear item with this GUID. */
     fun stack(guid: String): Element? = topGear().firstOrNull { it.text("guid")?.trim().equals(guid, true) }
 

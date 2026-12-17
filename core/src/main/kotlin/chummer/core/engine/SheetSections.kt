@@ -38,14 +38,18 @@ data class SheetSections(
         val gears: List<GearPartLine> = emptyList(), val takesGear: Boolean = false)
     data class GearPartLine(val guid: String, val name: String, val quantity: String, val rating: Int, val extra: String, val equipped: Boolean = true,
         /** A Matrix device's figures, "Device 3  Attack 5  Sleaze 4  Data Processing 3  Firewall 2" (the array is shown in its stored order); empty for other gear. */
-        val matrix: String = "")
+        val matrix: String = "",
+        /** A commlink or deck, and whether it is the active one (the one Matrix initiative is read from). */
+        val commlink: Boolean = false, val active: Boolean = false)
     data class GearLine(val name: String, val category: String, val quantity: String, val rating: Int, val children: List<String>, val guid: String = "", val loaded: Boolean = false, val mergeable: Boolean = false,
         /** The plug-ins and included items inside it, and whether more can be plugged in. */
         val parts: List<GearPartLine> = emptyList(), val pluggable: Boolean = false,
         /** What the item was chosen for (ammunition: the kind of weapon), shown after the name as Chummer does. */
         val extra: String = "",
         /** A Matrix device's figures ("Device 3  Attack 5  Sleaze 4 ..."); empty for gear that is not a commlink or deck. */
-        val matrix: String = "")
+        val matrix: String = "",
+        /** A commlink or deck, and whether it is the active one (the one Matrix initiative is read from). */
+        val commlink: Boolean = false, val active: Boolean = false)
     /** A mod on a vehicle. [included] ones came with it (already paid, cannot be taken off); [slots] is what it uses. */
     data class VehicleModLine(val guid: String, val name: String, val rating: Int, val included: Boolean, val slots: Int,
         /** For a drone arm or leg: whether it takes cyberware, the capacity used and in all, and the ware in it. */
@@ -67,6 +71,7 @@ data class SheetSections(
 
     companion object {
         private fun Element.t(tag: String) = text(tag).orEmpty().trim()
+        private fun Element.isTrue(tag: String) = t(tag).let { it == "1" || it.equals("True", true) }
 
         /** The Matrix figures of a deck or commlink: its device rating and its attribute array (Attack, Sleaze, Data Processing, Firewall). */
         private fun matrixFigures(g: Element): String {
@@ -118,7 +123,7 @@ data class SheetSections(
                 essence.calculatedEss(a, hasParent), a.improvementSource.equals("Bioware", true),
                 a.children.map { ware(it, true) }, a.guid, a.sourceId,
                 gears = wareElement(a.guid)?.child("gears")?.children("gear").orEmpty().map { p ->
-                    GearPartLine(p.t("guid"), p.t("name"), p.t("qty").removeSuffix(".0"), p.n("rating"), p.t("extra"), !p.t("equipped").equals("False", true), matrixFigures(p))
+                    GearPartLine(p.t("guid"), p.t("name"), p.t("qty").removeSuffix(".0"), p.n("rating"), p.t("extra"), !p.t("equipped").equals("False", true), matrixFigures(p), Matrix.isCommlink(p), p.isTrue("active"))
                 },
                 takesGear = data?.get(a.sourceId)?.element?.child("allowgear")?.children()?.isNotEmpty() == true && a.guid.isNotEmpty(),
             )
@@ -131,10 +136,11 @@ data class SheetSections(
                     g.t("name"), g.t("category"), g.t("qty").removeSuffix(".0"), g.n("rating"),
                     includes(g.child("children")?.children("gear").orEmpty()),
                     g.t("guid"), g.t("location") == "loaded" || g.t("guid").lowercase() in inClips, GearStacks.twins(allGear, g, inClips).isNotEmpty(),
-                    parts = g.child("children")?.children("gear").orEmpty().map { p -> GearPartLine(p.t("guid"), p.t("name"), p.t("qty").removeSuffix(".0"), p.n("rating"), p.t("extra"), !p.t("equipped").equals("False", true), matrixFigures(p)) },
+                    parts = g.child("children")?.children("gear").orEmpty().map { p -> GearPartLine(p.t("guid"), p.t("name"), p.t("qty").removeSuffix(".0"), p.n("rating"), p.t("extra"), !p.t("equipped").equals("False", true), matrixFigures(p), Matrix.isCommlink(p), p.isTrue("active")) },
                     pluggable = (g.t("sourceid").takeIf { it.isNotEmpty() }?.let { data?.get(it)?.element } ?: g).let { GearPlugins.accepts(it) },
                     extra = g.t("extra"),
                     matrix = matrixFigures(g),
+                    commlink = Matrix.isCommlink(g), active = g.isTrue("active"),
                 )
             }.sortedWith(compareBy({ it.category }, { it.name }, { it.extra }))
 
