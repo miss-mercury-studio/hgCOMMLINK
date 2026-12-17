@@ -53,7 +53,8 @@ class ViperReplayTest {
             assertEquals(e.reason, e.amount, (adv.log.karma - before).toDouble(), 0.001)
             checked++
         }
-        assertTrue("only $checked steps replayed", checked >= 10)
+        // Viper's log has three attribute steps of this form (AGI, CHA, BOD) and no active skill steps; all three must replay.
+        assertTrue("only $checked steps replayed", checked >= 3)
         assertTrue(adv.log.balanced())
     }
 }
